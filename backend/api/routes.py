@@ -87,6 +87,7 @@ class QueryResponse(BaseModel):
     start_seconds: float | None
     end_seconds: float | None
     confidence: float | None
+    low_confidence: bool = False
     safety_disposition: str
     safety_warning: str | None
     citations: list[CitationResponse]
@@ -278,6 +279,7 @@ async def _run_query(
         start_seconds=answer.clip_start_seconds,
         end_seconds=answer.clip_end_seconds,
         confidence=result.evidence_result.joint_score,
+        low_confidence=result.evidence_result.low_confidence,
         safety_disposition=result.safety_assessment.disposition,
         safety_warning=result.safety_assessment.warning,
         claims=[
@@ -358,6 +360,9 @@ def health(container: ContainerDependency) -> dict[str, Any]:
             "localizer_strategy": container.settings.research.localizer_strategy,
         },
     }
+    if container.qa is not None and hasattr(container.qa, "describe"):
+        # Effective values after code-level overrides; evaluation protocols record these.
+        payload["canonical_pipeline"]["effective"] = container.qa.describe()
     if container.startup_error:
         payload["startup_error"] = container.startup_error
     return payload

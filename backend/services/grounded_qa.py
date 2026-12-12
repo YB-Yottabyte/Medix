@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from backend.domain import (
@@ -12,6 +13,7 @@ from backend.domain import (
 from backend.generation import InvalidGroundedAnswerError
 from backend.generation.grounded import GENERATION_ABSTENTION_MESSAGE
 from backend.performance import count, timed
+from backend.services.end_to_end import LOW_CONFIDENCE_REASON
 from backend.services.pipeline import (
     RESTRICTED_SCOPE_MESSAGE,
     SafetyAssessment,
@@ -21,6 +23,39 @@ from backend.services.pipeline import (
 if TYPE_CHECKING:
     from backend.generation import EvidenceGroundedAnswerGenerator
     from backend.services.end_to_end import EndToEndMedicalPipeline
+
+
+def low_confidence_message(result: EndToEndPipelineResult) -> str:
+    """Reply for a gated question: say so, and name the two closest videos without endorsing them."""
+    ranked = sorted(
+        (a for a in result.attempts if a.joint_score is not None and a.failure_reason is None),
+        key=lambda a: (-a.joint_score, a.retrieval_rank),
+    )
+    titles = [f'"{a.title.strip()}"' for a in ranked[:2] if a.title and a.title.strip()]
+    message = "I'm not confident that any video I have shows exactly this, so I won't point you to a clip."
+    if titles:
+        message += f" The closest matches were {' and '.join(titles)}; check that one fits your situation first."
+    return message
+
+
+def low_confidence_note(result: EndToEndPipelineResult) -> str:
+    """Caution put before an answer whose video is below the confidence cutoff ("warn" mode)."""
+    others = sorted(
+        (
+            a
+            for a in result.attempts
+            if a.joint_score is not None
+            and a.failure_reason is None
+            and a.video_id != result.selected_video_id
+            and a.title
+            and a.title.strip()
+        ),
+        key=lambda a: (-a.joint_score, a.retrieval_rank),
+    )
+    note = "I'm not fully sure this video matches your question, so check that it fits your situation before following it."
+    if others:
+        note += f' Another close match: "{others[0].title.strip()}".'
+    return note + "\n\n"
 
 
 class GroundedMedicalQAPipeline:
@@ -61,31 +96,86 @@ class GroundedMedicalQAPipeline:
                 reason=evidence_result.abstention_reason
                 or "The evidence pipeline returned no complete bundle.",
             )
+            if (evidence_result.abstention_reason or "").startswith(LOW_CONFIDENCE_REASON):
+                answer = replace(answer, response=low_confidence_message(evidence_result))
         else:
-            tried = set()
-            for _ in range(self.max_evidence_candidates):
-                tried.add(evidence_result.evidence.video_id)
-                try:
-                    answer = self.answer_generator.generate(evidence_result.evidence)
-                except (InvalidGroundedAnswerError, TypeError, ValueError) as exc:
-                    answer = self.answer_generator.abstain(
-                        evidence_result.evidence,
-                        f"Generation output failed grounding validation: {exc}",
-                    )
-                if answer.status == "answered" or len(tried) >= self.max_evidence_candidates:
-                    break
-                alternative = self.evidence_pipeline.alternative_evidence(
-                    evidence_result, excluded=tried
+            evidence_result, answer = self._generate_with_fallback(evidence_result)
+            if answer.status == "answered" and evidence_result.low_confidence:
+                answer = replace(
+                    answer, response=low_confidence_note(evidence_result) + answer.response
                 )
-                if alternative is None:
-                    break
-                evidence_result = alternative
         count(f"answer.{answer.status}")
         return GroundedMedicalPipelineResult(
             evidence_result=evidence_result,
             answer=answer,
             safety_assessment=safety,
         )
+
+    def _generate_with_fallback(
+        self, evidence_result: EndToEndPipelineResult
+    ) -> tuple[EndToEndPipelineResult, GroundedAnswer]:
+        """Generate from the best bundle; try one more video if generation abstains.
+
+        With overlapped clip extraction the clip is finalized after generation. A clip
+        that then fails is treated like an inline clip failure: the candidate is
+        dropped (its answer discarded) without counting toward the generation limit.
+        """
+        excluded: set[str] = set()
+        generated = 0
+        while True:
+            evidence = evidence_result.evidence
+            excluded.add(evidence.video_id)
+            try:
+                answer = self.answer_generator.generate(evidence)
+            except (InvalidGroundedAnswerError, TypeError, ValueError) as exc:
+                answer = self.answer_generator.abstain(
+                    evidence,
+                    f"Generation output failed grounding validation: {exc}",
+                )
+            finalized = self.evidence_pipeline.finalize_evidence(evidence_result)
+            if finalized.evidence is None:
+                count("evidence.clip_failed_after_generation")
+                alternative = self.evidence_pipeline.alternative_evidence(
+                    finalized, excluded=excluded
+                )
+                if alternative is None:
+                    reason = "No retrieved candidate produced complete local evidence."
+                    return (
+                        replace(
+                            finalized,
+                            status="abstained",
+                            selected_video_id=None,
+                            predicted_start_seconds=None,
+                            predicted_end_seconds=None,
+                            joint_score=None,
+                            abstention_reason=reason,
+                        ),
+                        self._abstain(question=finalized.question, reason=reason),
+                    )
+                evidence_result = alternative
+                continue
+            evidence_result = finalized
+            generated += 1
+            if answer.status == "answered" or generated >= self.max_evidence_candidates:
+                return evidence_result, answer
+            alternative = self.evidence_pipeline.alternative_evidence(
+                evidence_result, excluded=excluded
+            )
+            if alternative is None:
+                return evidence_result, answer
+            evidence_result = alternative
+
+    def describe(self) -> dict[str, object]:
+        """Effective runtime settings, for evaluation protocols."""
+        describe = getattr(self.evidence_pipeline, "describe", None)
+        return {
+            "answer_model": getattr(self.answer_generator.model, "model_name", None),
+            "max_evidence_candidates": self.max_evidence_candidates,
+            "minimum_lexical_support": getattr(
+                self.answer_generator, "minimum_lexical_support", None
+            ),
+            **(describe() if describe else {}),
+        }
 
     def _safety_abstention(
         self,

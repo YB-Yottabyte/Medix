@@ -73,7 +73,19 @@ class ResearchPipelineFactory:
         visual_candidate_limit: int | None = None,
         visual_device: str | None = None,
         live_transcript_retrieval: bool = False,
+        clip_mode: str = "inline",
+        selection_retrieval_weight: float | None = None,
+        visual_rerank: bool = True,
+        source_selector_model: Path | None = None,
+        confidence_threshold: float | None = None,
+        confidence_action: str = "warn",
     ):
+        if selection_retrieval_weight is not None and not 0 <= selection_retrieval_weight <= 1:
+            raise ValueError("selection_retrieval_weight must be between zero and one")
+        if source_selector_model is not None and visual_rerank:
+            raise ValueError(
+                "the learned source selector was trained on text-only windows; turn CLIP re-ranking off"
+            )
         self.settings = settings
         self.paths = paths
         self.app_settings = app_settings
@@ -82,6 +94,17 @@ class ResearchPipelineFactory:
         self.visual_candidate_limit = visual_candidate_limit
         self.visual_device = visual_device
         self.live_transcript_retrieval = live_transcript_retrieval
+        self.clip_mode = clip_mode
+        # Overrides for the video-selection experiment (development/evaluation/measure_selection.py):
+        # None keeps the existing weight logic; visual_rerank=False skips CLIP re-scoring of windows.
+        self.selection_retrieval_weight = selection_retrieval_weight
+        self.visual_rerank = visual_rerank
+        # A learned selector model file replaces the weighted rule entirely (backend/selection/learned.py).
+        self.source_selector_model = source_selector_model
+        if confidence_threshold is not None and source_selector_model is None:
+            raise ValueError("the confidence gate needs the learned source selector")
+        self.confidence_threshold = confidence_threshold
+        self.confidence_action = confidence_action
 
     def build_components(self) -> ResearchPipelineComponents:
         from backend.performance import TimedTextEncoder
@@ -144,16 +167,27 @@ class ResearchPipelineFactory:
             clip_extractor=FFmpegClipExtractor(videos),
             store=artifact_store,
             frames_per_bundle=self.settings.frames_per_bundle,
+            clip_mode=self.clip_mode,
         )
+        source_selector = None
+        if self.source_selector_model is not None:
+            from backend.selection.learned import build_selector
+
+            source_selector = build_selector(
+                transcript_localizer,
+                model_path=self.source_selector_model,
+                device=self.visual_device,
+            )
         evidence_pipeline = EndToEndMedicalPipeline(
             video_retriever=retriever,
             video_catalog=catalog,
             temporal_localizer=localizer,
             evidence_extractor=evidence_extractor,
             top_k=self.settings.top_k,
-            retrieval_weight=max(0.5, self.settings.retrieval_weight)
-            if self.live_transcript_retrieval
-            else self.settings.retrieval_weight,
+            retrieval_weight=self._selection_weight(),
+            source_selector=source_selector,
+            confidence_threshold=self.confidence_threshold,
+            confidence_action=self.confidence_action,
         )
         return ResearchPipelineComponents(
             evidence_pipeline=evidence_pipeline,
@@ -163,6 +197,14 @@ class ResearchPipelineFactory:
             catalog=catalog,
         )
 
+    def _selection_weight(self) -> float:
+        """Weight of the retrieval score when ranking localized candidates."""
+        if self.selection_retrieval_weight is not None:
+            return self.selection_retrieval_weight
+        if self.live_transcript_retrieval:
+            return max(0.5, self.settings.retrieval_weight)
+        return self.settings.retrieval_weight
+
     def _localizer(
         self,
         *,
@@ -171,7 +213,7 @@ class ResearchPipelineFactory:
         frames: FFmpegFrameExtractor,
     ) -> TemporalLocalizer:
         strategy = self.settings.localizer_strategy
-        if strategy == "transcript_window":
+        if strategy == "transcript_window" or not self.visual_rerank:
             return transcript_localizer
         if strategy == "ccal":
             predictor = TransformersCCALSpanPredictor.from_checkpoint(
