@@ -17,7 +17,7 @@ read -s "ASU_RC_API_KEY?Voyager API key: "
 export ASU_RC_API_KEY
 export ASU_RC_MODEL=qwen35-27b
 export MEDIX_VISION_PROVIDER=voyager
-uv run --no-sync python app.py
+uv run --no-sync python -m backend.app
 ```
 
 In another Mac terminal, enter the same key and start the frontend:
@@ -90,7 +90,7 @@ The answer model picker selects the response generator, not the dedicated vision
    observations; the answer must still rely on retrieved evidence and may abstain.
 4. Text-only regression: "Find a video demonstrating hand bandaging and summarize its steps."
 
-Backend: `uv run --no-sync python app.py` from the repository root.
+Backend: `uv run --no-sync python -m backend.app` from the repository root.
 Frontend: `pnpm dev` from frontend. Use your existing backend environment/key setup.
 A process-local cap defaults to 100 vision attempts, with 512 output tokens, no reasoning,
 and no retries. It is not an account-wide dollar or daily token limit; Groq account plan
