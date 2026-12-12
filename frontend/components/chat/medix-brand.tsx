@@ -5,7 +5,7 @@ export function MedixBrand({ className }: { className?: string }) {
     <span
       aria-label="Medix"
       className={cn(
-        "inline-flex items-center font-semibold text-foreground leading-none tracking-[-0.025em]",
+        "inline-flex items-center font-semibold leading-none tracking-[-0.025em] text-foreground",
         className
       )}
       role="img"

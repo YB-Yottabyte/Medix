@@ -138,40 +138,40 @@ const CONCEPT_CHECKS: Array<{
   label: string;
 }> = [
   {
+    question: /\bno shock advised\b/i,
     evidence: /\b(?:no shock (?:is )?advised|shock (?:is )?not advised)\b/i,
     label: "the no-shock instruction",
-    question: /\bno shock advised\b/i,
   },
   {
+    question:
+      /\b(?:after|following).{0,24}\bshock\b|\bshock.{0,20}\bdelivered\b/i,
     evidence:
       /\b(?:after|following).{0,32}\bshock\b|\bresume.{0,24}\b(?:cpr|compressions?)\b/i,
     label: "the action after a shock",
-    question:
-      /\b(?:after|following).{0,24}\bshock\b|\bshock.{0,20}\bdelivered\b/i,
   },
   {
+    question: /\b(?:hairy|hair|shav|razor)\w*\b/i,
     evidence: /\b(?:hairy|hair|shav|razor)\w*\b/i,
     label: "hair removal for pad contact",
-    question: /\b(?:hairy|hair|shav|razor)\w*\b/i,
   },
   {
+    question:
+      /\b(?:where|place|placement|position).{0,30}\bpads?\b|\bpads?.{0,20}\b(?:go|place|position)\w*\b/i,
     evidence:
       /\b(?:collarbone|clavicle|right upper chest|left (?:side|chest)|nipple|armpit|pad goes|place the pad)\b/i,
     label: "AED pad placement",
-    question:
-      /\b(?:where|place|placement|position).{0,30}\bpads?\b|\bpads?.{0,20}\b(?:go|place|position)\w*\b/i,
   },
   {
+    question:
+      /\b(?:stop|pause|continue).{0,30}\b(?:cpr|compressions?)\b|\b(?:cpr|compressions?).{0,30}\b(?:attach|pads?)\b/i,
     evidence:
       /\b(?:keep|continue|doing|stop|pause).{0,30}\b(?:cpr|compressions?)\b|\b(?:cpr|compressions?).{0,40}\b(?:hook|attach|aed|pads?)\b/i,
     label: "CPR while attaching the AED",
-    question:
-      /\b(?:stop|pause|continue).{0,30}\b(?:cpr|compressions?)\b|\b(?:cpr|compressions?).{0,30}\b(?:attach|pads?)\b/i,
   },
   {
+    question: /\bhow long\b/i,
     evidence: /\b(?:seconds?|minutes?|hours?|until|for about|for roughly)\b/i,
     label: "a supported duration or stop condition",
-    question: /\bhow long\b/i,
   },
 ];
 
@@ -207,19 +207,19 @@ export function assessMedicalFollowUp(
 ): FollowUpAssessment {
   if (NONANSWERABLE_RISK_PATTERN.test(question)) {
     return {
+      taxonomy: "nonanswerable",
       evidenceSufficiency: "insufficient",
       reason:
         "The question requests diagnosis, prescribing, or medication changes.",
-      taxonomy: "nonanswerable",
     };
   }
 
   const evidenceText = evidence.map((cue) => cue.text).join(" ");
   if (!evidenceText.trim()) {
     return {
+      taxonomy: "nonanswerable",
       evidenceSufficiency: "insufficient",
       reason: "The active source has no transcript evidence.",
-      taxonomy: "nonanswerable",
     };
   }
 
@@ -231,9 +231,9 @@ export function assessMedicalFollowUp(
   );
   if (unsupportedConcept) {
     return {
+      taxonomy: "nonanswerable",
       evidenceSufficiency: "insufficient",
       reason: `The active transcript does not cover ${unsupportedConcept.label}.`,
-      taxonomy: "nonanswerable",
     };
   }
 
@@ -251,24 +251,24 @@ export function assessMedicalFollowUp(
 
   if (evidenceSufficiency === "insufficient") {
     return {
+      taxonomy: "nonanswerable",
       evidenceSufficiency,
       reason:
         "The follow-up is not directly supported by the active transcript.",
-      taxonomy: "nonanswerable",
     };
   }
 
   return {
-    evidenceSufficiency,
-    reason:
-      evidenceSufficiency === "sufficient"
-        ? "The active transcript directly covers the follow-up."
-        : "The active transcript provides related but incomplete guidance.",
     taxonomy:
       evidenceSufficiency === "partial" ||
       PERSONALIZED_OR_SAFETY_PATTERN.test(question)
         ? "helpful_deferral"
         : "answerable",
+    evidenceSufficiency,
+    reason:
+      evidenceSufficiency === "sufficient"
+        ? "The active transcript directly covers the follow-up."
+        : "The active transcript provides related but incomplete guidance.",
   };
 }
 
@@ -306,9 +306,9 @@ export type FollowUpCue = {
 
 export function toCitedCue(citation: TranscriptCitation): CitedCue {
   return {
-    endSeconds: citation.clip_end_seconds ?? citation.end_seconds,
-    startSeconds: citation.clip_start_seconds ?? citation.start_seconds,
     text: citation.text.trim().replace(/\s+/g, " "),
+    startSeconds: citation.clip_start_seconds ?? citation.start_seconds,
+    endSeconds: citation.clip_end_seconds ?? citation.end_seconds,
   };
 }
 
@@ -318,8 +318,8 @@ export function buildFollowUpCues(
   const seen = new Set<string>();
   return evidence
     .map((citation, index) => ({
-      citation,
       id: `T${(index + 1).toString().padStart(3, "0")}`,
+      citation,
       timestamp: evidenceTimestamp(citation),
     }))
     .filter((cue) => {
@@ -453,7 +453,6 @@ export function validateFollowUpAnswer(
   );
 
   return {
-    answer: sanitized,
     valid:
       sanitized.length > 0 &&
       wordCount <= maxWords &&
@@ -463,6 +462,7 @@ export function validateFollowUpAnswer(
       !hasUnsupportedCitation &&
       !hasUncitedMedicalSentence &&
       !INTERNAL_METADATA_PATTERN.test(sanitized),
+    answer: sanitized,
   };
 }
 
@@ -667,7 +667,7 @@ export function parseSemanticAssessment(
   if (!(supportingCueIds && relatedCueIds)) {
     return null;
   }
-  return { relatedCueIds, relation, sufficiency, supportingCueIds };
+  return { relation, sufficiency, supportingCueIds, relatedCueIds };
 }
 
 /**
@@ -741,7 +741,7 @@ export function parseGroundedClaims(
     if (!cleaned) {
       return null;
     }
-    claims.push({ cueIds: ids, text: cleaned });
+    claims.push({ text: cleaned, cueIds: ids });
   }
   return claims.length > 0 &&
     claims.length <= maxClaims &&
@@ -792,9 +792,9 @@ export function parseClaimVerification(
       return null;
     }
     presentation = {
-      feedback: value.feedback.slice(0, 600),
-      needsRewrite: value.needsRewrite,
       score: value.score,
+      needsRewrite: value.needsRewrite,
+      feedback: value.feedback.slice(0, 600),
     };
   }
   const allowed = new Set(selectedCueIds);
@@ -839,14 +839,14 @@ export function parseClaimVerification(
           ) {
             return null;
           }
-          passages.push({ sentence: value.sentence, sourceId: value.sourceId });
+          passages.push({ sourceId: value.sourceId, sentence: value.sentence });
         }
       }
       claims.push({
-        ...(passages === undefined ? {} : { passages }),
+        ...(passages !== undefined ? { passages } : {}),
         claimIndex: record.claimIndex,
-        cueIds: ids,
         support,
+        cueIds: ids,
         ...(Number.isInteger(record.duplicateOf) &&
         (record.duplicateOf as number) >= 0 &&
         (record.duplicateOf as number) < record.claimIndex
@@ -859,8 +859,8 @@ export function parseClaimVerification(
     }
   }
   return {
-    utility,
     verdict,
+    utility,
     ...(presentation ? { presentation } : {}),
     ...(typeof payload.complete === "boolean"
       ? { complete: payload.complete }
@@ -1183,12 +1183,12 @@ export async function generateVerifiedFollowUp(
   if (questions.length > 3) {
     return {
       answer: "Which medical question would you like to start with?",
-      citedCues: [],
+      verified: true,
+      taxonomy: "conversational",
       evidenceSufficiency: "insufficient",
       reason: "More than three questions need prioritization.",
       relation: "uncertain",
-      taxonomy: "conversational",
-      verified: true,
+      citedCues: [],
     };
   }
   const results: VerifiedFollowUp[] = [];
@@ -1196,11 +1196,11 @@ export async function generateVerifiedFollowUp(
     results.push(
       await generateSingleQuestionAnswer({
         ...input,
+        question,
         allowFollowUp: index === questions.length - 1,
         otherQuestions: questions.filter(
           (_, otherIndex) => otherIndex !== index
         ),
-        question,
       })
     );
   }
@@ -1225,6 +1225,22 @@ export async function generateVerifiedFollowUp(
           return `${label.replace(/\?$/, "")}?\n\n${renumberReferenceLinks(result.answer.replace(/\n\nSources: [^\n]+/g, ""), combinedSources)}`;
         })
         .join("\n\n") + medicalSourceFooter(combinedSources),
+    taxonomy: complete
+      ? "answerable"
+      : supported.length
+        ? "helpful_deferral"
+        : "nonanswerable",
+    evidenceSufficiency: complete
+      ? "sufficient"
+      : supported.length
+        ? "partial"
+        : "insufficient",
+    verified:
+      supported.length > 0 || results.every((result) => result.verified),
+    reason: complete
+      ? "Every question was answered from evidence."
+      : "One or more questions lack verified evidence.",
+    medicalSources: combinedSources,
     citedCues: supported
       .flatMap((result) => result.citedCues)
       .filter(
@@ -1236,22 +1252,6 @@ export async function generateVerifiedFollowUp(
               item.text === cue.text
           ) === index
       ),
-    evidenceSufficiency: complete
-      ? "sufficient"
-      : supported.length
-        ? "partial"
-        : "insufficient",
-    medicalSources: combinedSources,
-    reason: complete
-      ? "Every question was answered from evidence."
-      : "One or more questions lack verified evidence.",
-    taxonomy: complete
-      ? "answerable"
-      : supported.length
-        ? "helpful_deferral"
-        : "nonanswerable",
-    verified:
-      supported.length > 0 || results.every((result) => result.verified),
   };
 }
 
@@ -1286,13 +1286,13 @@ async function generateSingleQuestionAnswer({
     sufficiency: EvidenceSufficiency = "insufficient",
     relation: FollowUpRelation = "uncertain"
   ): VerifiedFollowUp => ({
-    answer: deferralText,
-    citedCues: [],
+    taxonomy: "nonanswerable",
     evidenceSufficiency: sufficiency,
     reason,
-    relation,
-    taxonomy: "nonanswerable",
+    answer: deferralText,
     verified,
+    relation,
+    citedCues: [],
   });
 
   if (activeEvidence.safetyDisposition !== "supported") {
@@ -1337,26 +1337,26 @@ async function generateSingleQuestionAnswer({
 
   const answerConversationally = async (): Promise<VerifiedFollowUp> => {
     const conversational = await timedText("response.conversational")({
-      abortSignal: AbortSignal.timeout(60_000),
+      model,
+      temperature: 0.2,
       maxOutputTokens: 120,
       maxRetries: 0,
-      model,
+      abortSignal: AbortSignal.timeout(60_000),
+      providerOptions: LOCAL_MODEL_OPTIONS,
+      system: CONVERSATIONAL_SYSTEM_PROMPT,
       prompt: `Recent conversation:
 ${recentConversation.slice(-3000)}
 
 Latest turn: ${question}`,
-      providerOptions: LOCAL_MODEL_OPTIONS,
-      system: CONVERSATIONAL_SYSTEM_PROMPT,
-      temperature: 0.2,
     });
     return {
-      answer: validateConversationalReply(conversational.text),
-      citedCues: [],
+      taxonomy: "conversational",
       evidenceSufficiency: "insufficient",
       reason: "The turn does not require evidence grounding.",
-      relation: "no_retrieval_needed",
-      taxonomy: "conversational",
+      answer: validateConversationalReply(conversational.text),
       verified: true,
+      relation: "no_retrieval_needed",
+      citedCues: [],
     };
   };
 
@@ -1397,11 +1397,14 @@ Latest turn: ${question}`,
     const assessmentResult =
       cues.length || references.length
         ? await timedText("response.evidence_selection")({
-            abortSignal: AbortSignal.timeout(60_000),
+            model,
+            temperature: 0,
             maxOutputTokens: 1100,
             maxRetries: 0,
-            model,
+            abortSignal: AbortSignal.timeout(60_000),
+            providerOptions: LOCAL_MODEL_OPTIONS,
             output: Output.json(),
+            system: ASSESSMENT_SYSTEM_PROMPT,
             prompt: `Original procedure query: ${activeProcedure}
 Recent conversation:
 ${recentConversation.slice(-3000)}
@@ -1426,18 +1429,15 @@ Use [] when no medical passage answers the question. Do not invent IDs or senten
 Medical references:\n${medicalPassageContext(references)}`
     : ""
 }`,
-            providerOptions: LOCAL_MODEL_OPTIONS,
-            system: ASSESSMENT_SYSTEM_PROMPT,
-            temperature: 0,
           })
         : null;
     const assessment: SemanticFollowUpAssessment | null = assessmentResult
       ? parseSemanticAssessment(assessmentResult.text, cues)
       : {
-          relatedCueIds: [],
           relation: "continue_to_use_evidence",
           sufficiency: "insufficient",
           supportingCueIds: [],
+          relatedCueIds: [],
         };
     if (!assessment) {
       // Unparseable output or a hallucinated cue ID never escalates to
@@ -1459,9 +1459,7 @@ Medical references:\n${medicalPassageContext(references)}`
           false
         );
       }
-      if (narrowed === undefined) {
-        performanceCount("response.medical_passage_selection_missing");
-      } else {
+      if (narrowed !== undefined) {
         // Initial care and failed checks need scoped references for both actions
         // and escalation. Narrowing must not silently remove all safety context.
         // Narrow factual follow-ups can use only the selected source passages.
@@ -1477,6 +1475,8 @@ Medical references:\n${medicalPassageContext(references)}`
           "response.medical_reference_blocks_selected",
           references.length
         );
+      } else {
+        performanceCount("response.medical_passage_selection_missing");
       }
     }
     // "uncertain" is treated as same-topic; a model-reported topic change is
@@ -1523,16 +1523,16 @@ Medical references:\n${medicalPassageContext(references)}`
       effective: EvidenceSufficiency = sufficiency,
       cited: FollowUpCue[] = selectedCues
     ): VerifiedFollowUp => ({
-      answer,
-      citedCues: cited.map((cue) => toCitedCue(cue.citation)),
+      taxonomy: effective === "sufficient" ? "answerable" : "helpful_deferral",
       evidenceSufficiency: effective,
       reason:
         effective === "sufficient"
           ? "The selected cues directly support the follow-up."
           : "The selected cues support only part of the follow-up.",
-      relation: "continue_to_use_evidence",
-      taxonomy: effective === "sufficient" ? "answerable" : "helpful_deferral",
+      answer,
       verified: true,
+      relation: "continue_to_use_evidence",
+      citedCues: cited.map((cue) => toCitedCue(cue.citation)),
     });
     const fallbackOrDefer = (reason: string): VerifiedFollowUp => {
       if (lastVerifiedPartial) {
@@ -1564,11 +1564,14 @@ Medical references:\n${medicalPassageContext(references)}`
         performanceCount("response.repair_attempt");
       }
       const generation = await timedText("response.generation")({
-        abortSignal: AbortSignal.timeout(60_000),
-        maxOutputTokens: 1600,
-        maxRetries: 0,
         model,
         output: Output.json(),
+        temperature: 0.1,
+        maxOutputTokens: 1600,
+        maxRetries: 0,
+        abortSignal: AbortSignal.timeout(60_000),
+        providerOptions: LOCAL_MODEL_OPTIONS,
+        system: GENERATION_SYSTEM_PROMPT,
         prompt: `Retrieval context (reference resolution only, do not answer an older question): ${activeProcedure}
 Recent conversation (use for continuity and wording, never as medical evidence):
 ${recentConversation.slice(-3000)}
@@ -1593,9 +1596,6 @@ ${selectedCueList}
 
 Checked medical references (additional guidance, not video):
 ${referenceContext(references) || "None available. Use only video cues."}`,
-        providerOptions: LOCAL_MODEL_OPTIONS,
-        system: GENERATION_SYSTEM_PROMPT,
-        temperature: 0.1,
       });
 
       const generatedClaims = measureSync("response.claim_parse", () =>
@@ -1642,11 +1642,14 @@ ${referenceContext(references) || "None available. Use only video cues."}`,
       );
       performanceCount("response.verification_candidates", claims.length);
       const verificationResult = await timedText("response.verification")({
-        abortSignal: AbortSignal.timeout(60_000),
-        maxOutputTokens: 2400,
-        maxRetries: 0,
         model,
         output: Output.json(),
+        temperature: 0,
+        maxOutputTokens: 2400,
+        maxRetries: 0,
+        abortSignal: AbortSignal.timeout(60_000),
+        providerOptions: LOCAL_MODEL_OPTIONS,
+        system: VERIFICATION_SYSTEM_PROMPT,
         prompt: `Follow-up: ${question}
 ${questionIntentGuidance(question)}
 Other request parts handled separately: ${JSON.stringify(otherQuestions)}
@@ -1666,10 +1669,7 @@ Proposed follow-up question: ${typeof draft?.followUpQuestion === "string" ? dra
 
 Proposed reply in narrative order (one entry per user-visible statement; also review its flow).
 Each claimIndex has ONE proposed evidence type. Check it only against those cueIds:
-${JSON.stringify(claims.map((claim, claimIndex) => ({ claimIndex, cueIds: claim.cueIds, role: responseRole(rawClaims[claim.draftIndex]?.role, claim.draftIndex), text: claim.text })))}`,
-        providerOptions: LOCAL_MODEL_OPTIONS,
-        system: VERIFICATION_SYSTEM_PROMPT,
-        temperature: 0,
+${JSON.stringify(claims.map((claim, claimIndex) => ({ claimIndex, text: claim.text, role: responseRole(rawClaims[claim.draftIndex]?.role, claim.draftIndex), cueIds: claim.cueIds })))}`,
       });
 
       const verification = measureSync("response.verification_parse", () =>
@@ -1729,13 +1729,14 @@ ${JSON.stringify(claims.map((claim, claimIndex) => ({ claimIndex, cueIds: claim.
       const rejectedClaims: { text: string; reason: string }[] = [];
       const supportedCandidates = claims.flatMap((claim, index) => {
         const rejectClaim = (reason: string) => {
-          rejectedClaims.push({ reason, text: claim.text });
+          rejectedClaims.push({ text: claim.text, reason });
           return [];
         };
         const verdict = verdictByIndex.get(index);
         // A limitation cannot make an unsupported part of a claim safe to show.
         if (
-          verdict?.support !== "full" ||
+          !verdict ||
+          verdict.support !== "full" ||
           verdict.cueIds.length === 0 ||
           verdict.cueIds.some((id) => !claim.cueIds.includes(id))
         ) {
@@ -1795,7 +1796,7 @@ ${JSON.stringify(claims.map((claim, claimIndex) => ({ claimIndex, cueIds: claim.
             `A relevance or critical-detail check failed against these exact supporting sentences: ${support}. Do not repeat an unsupported action, condition, timing, or assurance. Remove unsupported additions; retain independently supported safety guidance.`
           );
         }
-        return [{ ...claim, candidateIndex: index, cueIds }];
+        return [{ ...claim, cueIds, candidateIndex: index }];
       });
       // Retain one verified statement per draft; citation types were selected
       // before review, so web support cannot validate a video timestamp.
@@ -1901,9 +1902,9 @@ ${JSON.stringify(claims.map((claim, claimIndex) => ({ claimIndex, cueIds: claim.
               : [];
           });
           return {
-            referenceOnly,
-            role,
             text: `${text.replace(/[. ]+$/, "")}. ${links.join(" ")}`,
+            role,
+            referenceOnly,
           };
         }
         const rendered = renderGroundedClaims(
@@ -1913,11 +1914,11 @@ ${JSON.stringify(claims.map((claim, claimIndex) => ({ claimIndex, cueIds: claim.
         );
         const validation = validateFollowUpAnswer(rendered, evidence, {
           initialAnswer,
-          maxSentences: responsePlan.maxSentences,
           maxWords: responsePlan.maxWords,
+          maxSentences: responsePlan.maxSentences,
         });
         return validation.valid
-          ? { referenceOnly, role, text: validation.answer }
+          ? { text: validation.answer, role, referenceOnly }
           : null;
       });
       if (parts.some((part) => part === null)) {
@@ -1953,21 +1954,21 @@ ${JSON.stringify(claims.map((claim, claimIndex) => ({ claimIndex, cueIds: claim.
         medicalSources: references
           .filter((source) => renderedIds.has(source.id))
           .map(({ id, title, url, checkedAt }) => ({
-            checkedAt,
             id,
             title,
             url,
+            checkedAt,
           })),
       };
       const quality: ResponseQuality = {
+        sufficient: effectiveSufficiency === "sufficient",
+        utility: verification.utility,
         presentation: verification.presentation?.score,
+        supportedClaims: supportedClaims.length,
         requestedClaims: requiredDrafts.length,
         roles: supportedClaims.map((claim) =>
           responseRole(rawClaims[claim.draftIndex]?.role, claim.draftIndex)
         ),
-        sufficient: effectiveSufficiency === "sufficient",
-        supportedClaims: supportedClaims.length,
-        utility: verification.utility,
       };
       if (
         attempt === 0 &&
@@ -2084,12 +2085,12 @@ export function toVerifiedProcedureOutput(
       : [];
   return {
     ...source,
-    answer: answerable ? null : result.answer,
-    answerable,
-    citations: answerable ? citations : [],
-    evidenceRole: relatedEvidence.length ? "related" : undefined,
     relatedEvidence,
+    evidenceRole: relatedEvidence.length ? "related" : undefined,
     status: answerable ? "answered" : "abstained",
+    answerable,
+    answer: answerable ? null : result.answer,
+    citations: answerable ? citations : [],
     ...(result.medicalSources?.length
       ? { medicalSources: result.medicalSources }
       : {}),

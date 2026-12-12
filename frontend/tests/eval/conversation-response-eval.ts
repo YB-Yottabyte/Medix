@@ -31,9 +31,9 @@ async function main() {
   let source: ProcedureToolOutput;
   if (arm === "before") {
     const response = await fetch("http://127.0.0.1:5001/api/query", {
-      body: JSON.stringify({ query: first }),
-      headers: { "Content-Type": "application/json" },
       method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ query: first }),
       signal: AbortSignal.timeout(180_000),
     });
     if (!response.ok) {
@@ -49,24 +49,34 @@ async function main() {
   for (const [index, question] of questions.entries()) {
     const start = Date.now();
     const result = await generateVerifiedFollowUp({
-      activeEvidence: source,
-      hasImage: index === 0,
-      initialAnswer: index === 0,
       model,
       question,
+      activeEvidence: source,
       recentConversation: history,
+      initialAnswer: index === 0,
+      hasImage: index === 0,
     });
     const output = toVerifiedProcedureOutput(source, result);
     const displayed = output.citations.length
       ? output.citations
       : (output.relatedEvidence ?? []);
     results.push({
+      question,
       answer: result.answer,
+      sufficiency: result.evidenceSufficiency,
+      verified: result.verified,
+      seconds: (Date.now() - start) / 1000,
+      videoMoments: displayed.map((c) => ({
+        text: c.text,
+        start: c.start_seconds,
+        end: c.end_seconds,
+      })),
+      medicalSources: result.medicalSources,
       checks: {
-        escalation: /emergency|urgent/i.test(result.answer),
-        interpretation: /(?:2|two) seconds/i.test(result.answer),
         method: /(?:5|five) seconds/i.test(result.answer),
+        interpretation: /(?:2|two) seconds/i.test(result.answer),
         nextAction: /loosen|reapply/i.test(result.answer),
+        escalation: /emergency|urgent/i.test(result.answer),
         noInternalLanguage:
           !/left out details|verified information|current video does not/i.test(
             result.answer
@@ -75,16 +85,6 @@ async function main() {
           /circulation|nail|colou?r|bandage|dressing/i.test(c.text)
         ),
       },
-      medicalSources: result.medicalSources,
-      question,
-      seconds: (Date.now() - start) / 1000,
-      sufficiency: result.evidenceSufficiency,
-      verified: result.verified,
-      videoMoments: displayed.map((c) => ({
-        end: c.end_seconds,
-        start: c.start_seconds,
-        text: c.text,
-      })),
     });
     history += `\nuser: ${question}\nassistant: ${result.answer}`;
     console.log(JSON.stringify(results.at(-1)));
@@ -94,12 +94,12 @@ async function main() {
     JSON.stringify(
       {
         arm,
+        sourceVideo: source.videoId,
+        sourceStart: source.startTime,
+        sourceEnd: source.endTime,
         method:
           "Same actual backend retrieval response, real model, accumulated conversation. Checks are coverage probes, not clinical certification.",
         results,
-        sourceEnd: source.endTime,
-        sourceStart: source.startTime,
-        sourceVideo: source.videoId,
       },
       null,
       2

@@ -10,14 +10,14 @@ import {
 
 function response(status: "answered" | "abstained"): ProcedureResponse {
   return {
-    citations: [],
-    confidence: 0.8,
     pipeline: "canonical-medix",
     query: "How do I pack a wound?",
     response: "1. Compact evidence claim. [1]",
+    status,
+    confidence: 0.8,
     safety_disposition: "supported",
     safety_warning: "Call emergency services for severe bleeding.",
-    status,
+    citations: [],
   };
 }
 
@@ -58,19 +58,19 @@ test("continued evidence preserves the bundle, video, clip, and transcript", () 
   const initial = toProcedureToolOutput(
     {
       ...response("answered"),
+      video_id: "wound-video",
       clip_url: "http://localhost/clip.mp4",
       evidence_bundle_id: "wound-bundle",
       evidence_context: [
         {
-          clip_end_seconds: 15,
-          clip_start_seconds: 0,
           cue_id: "T001",
-          end_seconds: 31,
           start_seconds: 16,
+          end_seconds: 31,
+          clip_start_seconds: 0,
+          clip_end_seconds: 15,
           text: "Pack the wound with gauze or a clean shirt.",
         },
       ],
-      video_id: "wound-video",
     },
     "How do I pack a wound?"
   );
@@ -94,19 +94,19 @@ test("the first follow-up tool call reuses evidence even if new search is reques
   const initial = toProcedureToolOutput(
     {
       ...response("answered"),
+      video_id: "wound-video",
       clip_url: "http://localhost/clip.mp4",
       evidence_bundle_id: "wound-bundle",
       evidence_context: [
         {
-          clip_end_seconds: 15,
-          clip_start_seconds: 0,
           cue_id: "T001",
-          end_seconds: 31,
           start_seconds: 16,
+          end_seconds: 31,
+          clip_start_seconds: 0,
+          clip_end_seconds: 15,
           text: "Pack the wound with gauze.",
         },
       ],
-      video_id: "wound-video",
     },
     "How do I pack a wound?"
   );
@@ -119,12 +119,12 @@ test("the first follow-up tool call reuses evidence even if new search is reques
   assert.ok(procedureTool.execute);
   const output = (await procedureTool.execute(
     {
-      action: "search_new_source",
       query: "Completely unrelated retrieval query",
+      action: "search_new_source",
     },
     {
-      messages: [],
       toolCallId: "follow-up-tool-call",
+      messages: [],
     }
   )) as ProcedureToolOutput;
 
@@ -146,8 +146,8 @@ test("search uses the resolved query and returns a compatible safe failure", asy
     });
     assert.ok(procedureTool.execute);
     const output = (await procedureTool.execute(
-      { action: "search_new_source", query: "model changed the question" },
-      { messages: [], toolCallId: "test" }
+      { query: "model changed the question", action: "search_new_source" },
+      { toolCallId: "test", messages: [] }
     )) as ProcedureToolOutput;
     assert.deepEqual(
       bodies.map((body) => JSON.parse(body).query),
@@ -181,11 +181,11 @@ test("image questions send bytes to the multimodal backend", async () => {
       retrievalQuery: "How to wrap?",
     });
     await tool.execute?.(
-      { action: "search_new_source", query: "How to wrap?" },
-      { messages: [], toolCallId: "image-test" }
+      { query: "How to wrap?", action: "search_new_source" },
+      { toolCallId: "image-test", messages: [] }
     );
     assert.ok(requestedPath.endsWith("/api/multimodal/query"));
-    assert.deepEqual(sentBody, { image_base64: "YWJj", query: "How to wrap?" });
+    assert.deepEqual(sentBody, { query: "How to wrap?", image_base64: "YWJj" });
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -196,8 +196,8 @@ test("image observations remain bounded, unverified context and never become cit
     {
       ...response("answered"),
       visual_observation: {
-        visible_actions: ["wrapping"],
         visible_objects: ["bandage", "arm"],
+        visible_actions: ["wrapping"],
       },
     },
     "What can I check?"

@@ -97,8 +97,8 @@ export function VoiceMode({
     setNotice("");
     setDraft("");
     sendMessage({
-      parts: [{ text: question, type: "text" }],
       role: "user",
+      parts: [{ type: "text", text: question }],
     }).catch(() => {
       setAwaitingAnswer(false);
       setNotice("The question could not be sent. Please try again.");
@@ -112,7 +112,7 @@ export function VoiceMode({
         showCloseButton
       >
         <div className="w-full max-w-3xl">
-          <DialogTitle className="font-semibold text-base">
+          <DialogTitle className="text-base font-semibold">
             Medix Voice
           </DialogTitle>
           <DialogDescription className="mt-2 max-w-xl text-sm">
@@ -127,7 +127,7 @@ export function VoiceMode({
             className="size-24 rounded-full bg-[radial-gradient(circle_at_35%_30%,#f8fafc_0%,#c7d2fe_28%,#818cf8_65%,#dbeafe_100%)] shadow-[0_18px_70px_rgba(99,102,241,0.24)]"
           />
           <div aria-live="polite" className="max-w-2xl space-y-3">
-            <p className="font-medium text-slate-600 text-sm dark:text-slate-300">
+            <p className="text-sm font-medium text-slate-600 dark:text-slate-300">
               {awaitingAnswer
                 ? "Checking the evidence…"
                 : isListening
@@ -139,12 +139,12 @@ export function VoiceMode({
                       : "Tap the microphone or type a question"}
             </p>
             {answer && (
-              <p className="max-h-[40vh] overflow-y-auto whitespace-pre-wrap text-left text-base text-slate-800 leading-7 dark:text-slate-100">
+              <p className="max-h-[40vh] overflow-y-auto whitespace-pre-wrap text-left text-base leading-7 text-slate-800 dark:text-slate-100">
                 {answer}
               </p>
             )}
             {notice && (
-              <p className="text-amber-700 text-sm leading-6 dark:text-amber-300">
+              <p className="text-sm leading-6 text-amber-700 dark:text-amber-300">
                 {notice}
               </p>
             )}
@@ -196,7 +196,7 @@ export function VoiceMode({
               <ArrowUpIcon className="size-4" />
             </button>
           </div>
-          <p className="text-center text-slate-500 text-xs leading-5">
+          <p className="text-center text-xs leading-5 text-slate-500">
             Voice recognition depends on your browser. Checked answers and
             source citations stay in the chat.
           </p>

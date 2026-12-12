@@ -133,10 +133,7 @@ export function ResponseParagraph({
       isValidElement<{ href?: string; children?: ReactNode }>(part) &&
       /^https:\/\//.test(part.props.href ?? "")
     ) {
-      const href = part.props.href;
-      if (!href) {
-        continue;
-      }
+      const href = part.props.href ?? "";
       if (!links.has(href)) {
         links.set(href, part);
       }

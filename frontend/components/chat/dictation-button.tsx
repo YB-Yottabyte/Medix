@@ -106,11 +106,11 @@ export function DictationButton({
       recognitionRef.current = null;
       if (event.error !== "aborted" && event.error !== "no-speech") {
         toast({
+          type: "error",
           description:
             event.error === "not-allowed"
               ? "Microphone access was denied."
               : "Dictation stopped unexpectedly.",
-          type: "error",
         });
       }
     };

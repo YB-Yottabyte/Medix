@@ -2,10 +2,10 @@
 .medix-footer-sky {
   position: absolute;
   inset: -340px 0 auto;
-  z-index: 0;
   height: 420px;
   overflow: hidden;
   pointer-events: none;
+  z-index: 0;
 }
 .medix-footer-atmosphere {
   position: absolute;
@@ -41,19 +41,19 @@
   left: 50%;
   width: min(1440px, 112vw);
   height: 360px;
-  overflow: visible;
   transform: translateX(-50%);
+  overflow: visible;
 }
 .medix-footer-character,
 .medix-footer-hands {
   position: absolute;
-  top: -299px;
-  left: 50%;
   width: 550px;
   height: 330px;
-  overflow: visible;
-  pointer-events: none;
+  top: -299px;
+  left: 50%;
   transform: translateX(-50%);
+  pointer-events: none;
+  overflow: visible;
 }
 .medix-footer-character {
   z-index: 10;
@@ -64,18 +64,18 @@
 @media (max-width: 639px) {
   .medix-footer-character,
   .medix-footer-hands {
-    top: -189px;
     width: 350px;
     height: 210px;
+    top: -189px;
   }
   .medix-footer-sky {
     top: -250px;
     height: 320px;
   }
   .medix-footer-constellation {
-    bottom: 15px;
     width: 520px;
     height: 260px;
+    bottom: 15px;
     opacity: 0.7;
   }
 }

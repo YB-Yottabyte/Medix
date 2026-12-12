@@ -32,27 +32,27 @@ import type { ChatMessage } from "../../lib/types";
 
 const evidence: TranscriptCitation[] = [
   {
-    clip_end_seconds: 36,
-    clip_start_seconds: 31,
     cue_id: "S12",
-    end_seconds: 36,
     start_seconds: 31,
+    end_seconds: 36,
+    clip_start_seconds: 31,
+    clip_end_seconds: 36,
     text: "Attach the AED pads to the patient's bare chest.",
   },
   {
-    clip_end_seconds: 43,
-    clip_start_seconds: 36,
     cue_id: "S13",
-    end_seconds: 43,
     start_seconds: 36,
+    end_seconds: 43,
+    clip_start_seconds: 36,
+    clip_end_seconds: 43,
     text: "Continue CPR while preparing the AED.",
   },
   {
-    clip_end_seconds: 49,
-    clip_start_seconds: 43,
     cue_id: "S14",
-    end_seconds: 49,
     start_seconds: 43,
+    end_seconds: 49,
+    clip_start_seconds: 43,
+    clip_end_seconds: 49,
     text: "Resume chest compressions immediately after the shock is delivered.",
   },
 ];
@@ -63,29 +63,29 @@ function activeEvidence(
   overrides: Partial<ProcedureToolOutput> = {}
 ): ProcedureToolOutput {
   return {
-    abstentionReason: null,
     answer: null,
-    answerable: true,
-    citations: evidence,
-    clipUrl: "http://localhost/clip.mp4",
-    confidence: 0.8,
-    emergencyWarning: null,
-    endTime: 49,
-    evidenceBundleId: "aed-bundle",
-    evidenceContext: evidence,
-    followUpQuestion: null,
-    matchedProcedure: "How do I use an AED?",
-    queryWasContextualized: false,
-    renderMediaWorkspace: true,
-    responseInstructions: "",
-    retrievalDecision: "retrieve_new_source",
-    retrievalQuery: "How do I use an AED?",
-    safetyDisposition: "supported",
-    sourceRetrievalQuery: "How do I use an AED?",
-    startTime: 31,
     status: "answered",
+    answerable: true,
+    confidence: 0.8,
+    abstentionReason: null,
+    emergencyWarning: null,
+    safetyDisposition: "supported",
+    citations: evidence,
+    evidenceContext: evidence,
+    evidenceBundleId: "aed-bundle",
     videoId: "aed-video",
     videoUrl: "http://localhost/video.mp4",
+    clipUrl: "http://localhost/clip.mp4",
+    startTime: 31,
+    endTime: 49,
+    matchedProcedure: "How do I use an AED?",
+    retrievalQuery: "How do I use an AED?",
+    sourceRetrievalQuery: "How do I use an AED?",
+    queryWasContextualized: false,
+    retrievalDecision: "retrieve_new_source",
+    followUpQuestion: null,
+    renderMediaWorkspace: true,
+    responseInstructions: "",
     ...overrides,
   };
 }
@@ -100,6 +100,10 @@ function scriptedModel(responses: Array<string | Error>): ScriptedModel {
   const calls: string[] = [];
   let index = 0;
   const model = {
+    specificationVersion: "v3",
+    provider: "test-ollama",
+    modelId: QWEN_CHAT_MODEL,
+    supportedUrls: {},
     doGenerate: async ({ prompt }: { prompt: unknown }) => {
       calls.push(JSON.stringify(prompt));
       if (
@@ -110,19 +114,19 @@ function scriptedModel(responses: Array<string | Error>): ScriptedModel {
       ) {
         const ids = [...new Set(JSON.stringify(prompt).match(/T\d{3}/g) ?? [])];
         return {
+          finishReason: "stop",
+          usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } },
           content: [
             {
+              type: "text",
               text: JSON.stringify({
-                relatedCueIds: [],
                 relation: "same_topic",
                 sufficiency: "sufficient",
                 supportingCueIds: ids,
+                relatedCueIds: [],
               }),
-              type: "text",
             },
           ],
-          finishReason: "stop",
-          usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } },
           warnings: [],
         };
       }
@@ -132,41 +136,37 @@ function scriptedModel(responses: Array<string | Error>): ScriptedModel {
         throw next;
       }
       return {
-        content: [{ text: next, type: "text" }],
         finishReason: "stop",
         usage: {
-          inputTokens: { cacheRead: 0, cacheWrite: 0, noCache: 1, total: 1 },
-          outputTokens: { reasoning: 0, text: 1, total: 1 },
+          inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 },
+          outputTokens: { total: 1, text: 1, reasoning: 0 },
         },
+        content: [{ type: "text", text: next }],
         warnings: [],
       };
     },
-    modelId: QWEN_CHAT_MODEL,
-    provider: "test-ollama",
-    specificationVersion: "v3",
-    supportedUrls: {},
   } as unknown as ScriptedModel;
   (model as { calls: string[] }).calls = calls;
   return model;
 }
 
 const supportedAssessment = JSON.stringify({
-  relatedCueIds: ["T001"],
   relation: "same_topic",
   sufficiency: "sufficient",
   supportingCueIds: ["T002"],
+  relatedCueIds: ["T001"],
 });
 const supportedClaims = JSON.stringify({
   claims: [
     {
-      cueIds: ["T002"],
       text: "Keep chest compressions going while the AED is prepared",
+      cueIds: ["T002"],
     },
   ],
 });
 const acceptedVerification = JSON.stringify({
-  claims: [{ claimIndex: 0, cueIds: ["T002"], supported: true }],
   verdict: "accept",
+  claims: [{ claimIndex: 0, supported: true, cueIds: ["T002"] }],
 });
 
 async function runFollowUp(
@@ -176,12 +176,12 @@ async function runFollowUp(
 ) {
   const model = scriptedModel(responses);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: activeEvidence(overrides),
     model,
     question,
+    activeEvidence: activeEvidence(overrides),
     recentConversation: "user: How do I use an AED?",
   });
-  return { model, result };
+  return { result, model };
 }
 
 // 1 / 9 — no /api/query call may occur on any same-topic follow-up path.
@@ -204,10 +204,10 @@ test("same-topic follow-ups never reach the Medix retrieval endpoint", async () 
     const unsupported = await runFollowUp(
       [
         JSON.stringify({
-          relatedCueIds: [],
           relation: "same_topic",
           sufficiency: "insufficient",
           supportingCueIds: [],
+          relatedCueIds: [],
         }),
       ],
       "What should I do after the medication is given?"
@@ -268,9 +268,9 @@ test("follow-up timestamps link back to the original evidence bundle", async () 
   const href = linked.match(/\(#medix-evidence=[^)]+\)/)?.[0].slice(1, -1);
 
   assert.deepEqual(parseEvidenceTimestampHref(href), {
-    endSeconds: 43,
     evidenceBundleId: "aed-bundle",
     startSeconds: 36,
+    endSeconds: 43,
   });
 });
 
@@ -291,10 +291,10 @@ test("an unsupported same-topic question defers instead of answering", async () 
   const { result, model } = await runFollowUp(
     [
       JSON.stringify({
-        relatedCueIds: ["T001"],
         relation: "same_topic",
         sufficiency: "insufficient",
         supportingCueIds: [],
+        relatedCueIds: ["T001"],
       }),
     ],
     "How much adrenaline is given during the arrest?"
@@ -312,10 +312,10 @@ test("partial evidence answers the supported part and states the limit", async (
   const { result } = await runFollowUp(
     [
       JSON.stringify({
-        relatedCueIds: [],
         relation: "same_topic",
         sufficiency: "partial",
         supportingCueIds: ["T002"],
+        relatedCueIds: [],
       }),
       supportedClaims,
       acceptedVerification,
@@ -351,10 +351,10 @@ test("hallucinated cue IDs are rejected at every model boundary", async () => {
   assert.equal(
     parseSemanticAssessment(
       JSON.stringify({
-        relatedCueIds: [],
         relation: "same_topic",
         sufficiency: "sufficient",
         supportingCueIds: ["T099"],
+        relatedCueIds: [],
       }),
       cues
     ),
@@ -362,7 +362,7 @@ test("hallucinated cue IDs are rejected at every model boundary", async () => {
   );
   assert.equal(
     parseGroundedClaims(
-      JSON.stringify({ claims: [{ cueIds: ["T404"], text: "Something." }] }),
+      JSON.stringify({ claims: [{ text: "Something.", cueIds: ["T404"] }] }),
       ["T002"]
     ),
     null
@@ -370,8 +370,8 @@ test("hallucinated cue IDs are rejected at every model boundary", async () => {
   assert.equal(
     parseClaimVerification(
       JSON.stringify({
-        claims: [{ claimIndex: 0, cueIds: ["T404"], supported: true }],
         verdict: "accept",
+        claims: [{ claimIndex: 0, supported: true, cueIds: ["T404"] }],
       }),
       ["T002"]
     ),
@@ -380,10 +380,10 @@ test("hallucinated cue IDs are rejected at every model boundary", async () => {
 
   const { result } = await runFollowUp([
     JSON.stringify({
-      relatedCueIds: [],
       relation: "same_topic",
       sufficiency: "sufficient",
       supportingCueIds: ["T900"],
+      relatedCueIds: [],
     }),
   ]);
   assert.equal(result.answer, publicFollowUpDeferral());
@@ -397,8 +397,8 @@ test("model-invented timestamps and cue IDs never reach the output", async () =>
     JSON.stringify({
       claims: [
         {
-          cueIds: ["T002"],
           text: "Keep compressions going [9:12–9:40] as shown in cue T002",
+          cueIds: ["T002"],
         },
       ],
     }),
@@ -440,16 +440,16 @@ test("every visible medical claim resolves to a bundle cue", async () => {
     supportedAssessment,
     JSON.stringify({
       claims: [
-        { cueIds: ["T002"], text: "Keep compressions going" },
-        { cueIds: ["T002"], text: "Call for help immediately" },
+        { text: "Keep compressions going", cueIds: ["T002"] },
+        { text: "Call for help immediately", cueIds: ["T002"] },
       ],
     }),
     JSON.stringify({
-      claims: [
-        { claimIndex: 0, cueIds: ["T002"], supported: true },
-        { claimIndex: 1, cueIds: [], supported: false },
-      ],
       verdict: "refine",
+      claims: [
+        { claimIndex: 0, supported: true, cueIds: ["T002"] },
+        { claimIndex: 1, supported: false, cueIds: [] },
+      ],
     }),
   ]);
 
@@ -477,9 +477,9 @@ test("a rejected verification falls back or defers, never renders the draft", as
   const { result } = await runFollowUp([
     supportedAssessment,
     JSON.stringify({
-      claims: [{ cueIds: ["T002"], text: "Stop compressions entirely" }],
+      claims: [{ text: "Stop compressions entirely", cueIds: ["T002"] }],
     }),
-    JSON.stringify({ claims: [], verdict: "reject" }),
+    JSON.stringify({ verdict: "reject", claims: [] }),
   ]);
 
   assert.doesNotMatch(result.answer, /Stop compressions entirely/);
@@ -494,23 +494,23 @@ function message(
   role: ChatMessage["role"],
   parts: unknown[]
 ): ChatMessage {
-  return { id, parts, role } as ChatMessage;
+  return { id, role, parts } as ChatMessage;
 }
 
 const answeredTurn = message("assistant-1", "assistant", [
   {
+    type: "tool-searchProcedure",
+    toolCallId: "tool-1",
+    state: "output-available",
     output: {
-      citations: evidence,
-      evidenceBundleId: "aed-bundle",
-      evidenceContext: evidence,
-      retrievalQuery: "How do I use an AED?",
-      sourceRetrievalQuery: "How do I use an AED?",
       status: "answered",
       videoId: "aed-video",
+      evidenceBundleId: "aed-bundle",
+      retrievalQuery: "How do I use an AED?",
+      sourceRetrievalQuery: "How do I use an AED?",
+      citations: evidence,
+      evidenceContext: evidence,
     },
-    state: "output-available",
-    toolCallId: "tool-1",
-    type: "tool-searchProcedure",
   },
 ]);
 
@@ -578,7 +578,7 @@ test("text-only follow-ups and reloads preserve the active evidence bundle", () 
     answeredTurn,
     ...Array.from({ length: 8 }, (_, index) =>
       message(`turn-${index}`, index % 2 ? "assistant" : "user", [
-        { text: `Follow-up text turn ${index} [0:36–0:43]`, type: "text" },
+        { type: "text", text: `Follow-up text turn ${index} [0:36–0:43]` },
       ])
     ),
   ];
@@ -637,12 +637,12 @@ test("duplicate and negative verification indexes are rejected", () => {
     assert.equal(
       parseClaimVerification(
         JSON.stringify({
+          verdict: "accept",
           claims: indexes.map((claimIndex) => ({
             claimIndex,
-            cueIds: ["T002"],
             support: "full",
+            cueIds: ["T002"],
           })),
-          verdict: "accept",
         }),
         ["T002"]
       ),
@@ -664,15 +664,15 @@ test("an accept verdict without claim records cannot release the draft", async (
 test("verification cannot swap a claim to a different selected citation", async () => {
   const { result } = await runFollowUp([
     JSON.stringify({
-      relatedCueIds: [],
       relation: "same_topic",
       sufficiency: "sufficient",
       supportingCueIds: ["T001", "T002"],
+      relatedCueIds: [],
     }),
     supportedClaims,
     JSON.stringify({
-      claims: [{ claimIndex: 0, cueIds: ["T001"], support: "full" }],
       verdict: "accept",
+      claims: [{ claimIndex: 0, support: "full", cueIds: ["T001"] }],
     }),
   ]);
   assert.doesNotMatch(result.answer, /Keep chest compressions going/);
@@ -681,11 +681,11 @@ test("verification cannot swap a claim to a different selected citation", async 
 test("initial answers select relevant evidence before generation and verification", async () => {
   const model = scriptedModel([supportedClaims, acceptedVerification]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: activeEvidence(),
-    initialAnswer: true,
     model,
     question: "How do I prepare the AED?",
+    activeEvidence: activeEvidence(),
     recentConversation: "",
+    initialAnswer: true,
   });
   assert.equal(model.calls.length, 3);
   assert.equal(result.verified, true);
@@ -697,8 +697,8 @@ test("initial answers defer when verification is incomplete or partial", async (
   for (const verification of [
     { verdict: "accept" },
     {
-      claims: [{ claimIndex: 0, cueIds: ["T002"], support: "partial" }],
       verdict: "accept",
+      claims: [{ claimIndex: 0, support: "partial", cueIds: ["T002"] }],
     },
     { verdict: "reject" },
   ]) {
@@ -707,11 +707,11 @@ test("initial answers defer when verification is incomplete or partial", async (
       JSON.stringify(verification),
     ]);
     const result = await generateVerifiedFollowUp({
-      activeEvidence: activeEvidence(),
-      initialAnswer: true,
       model,
       question: "How do I prepare the AED?",
+      activeEvidence: activeEvidence(),
       recentConversation: "",
+      initialAnswer: true,
     });
     assert.equal(result.taxonomy, "nonanswerable");
     assert.doesNotMatch(result.answer, /Keep chest compressions going/);
@@ -721,9 +721,9 @@ test("initial answers defer when verification is incomplete or partial", async (
 test("abstained sources and oversized bundles make zero generation calls", async () => {
   for (const source of [
     activeEvidence({
-      answer: "No verified evidence.",
-      answerable: false,
       status: "abstained",
+      answerable: false,
+      answer: "No verified evidence.",
     }),
     activeEvidence({
       evidenceContext: [{ ...evidence[0], text: "x".repeat(24_001) }],
@@ -731,11 +731,11 @@ test("abstained sources and oversized bundles make zero generation calls", async
   ]) {
     const model = scriptedModel([]);
     const result = await generateVerifiedFollowUp({
-      activeEvidence: source,
-      initialAnswer: true,
       model,
       question: "How do I prepare it?",
+      activeEvidence: source,
       recentConversation: "",
+      initialAnswer: true,
     });
     assert.equal(model.calls.length, 0);
     assert.equal(result.taxonomy, "nonanswerable");
@@ -746,24 +746,24 @@ test("short procedural answers retain every cited cue without a one-item list", 
   const model = scriptedModel([
     JSON.stringify({
       claims: [
-        { cueIds: ["T001"], text: "Attach the AED pads to the bare chest" },
-        { cueIds: ["T002"], text: "Continue CPR while preparing the AED" },
+        { text: "Attach the AED pads to the bare chest", cueIds: ["T001"] },
+        { text: "Continue CPR while preparing the AED", cueIds: ["T002"] },
       ],
     }),
     JSON.stringify({
-      claims: [
-        { claimIndex: 0, cueIds: ["T001"], support: "full" },
-        { claimIndex: 1, cueIds: ["T002"], support: "full" },
-      ],
       verdict: "accept",
+      claims: [
+        { claimIndex: 0, support: "full", cueIds: ["T001"] },
+        { claimIndex: 1, support: "full", cueIds: ["T002"] },
+      ],
     }),
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: activeEvidence(),
-    initialAnswer: true,
     model,
     question: "How do I prepare the AED?",
+    activeEvidence: activeEvidence(),
     recentConversation: "",
+    initialAnswer: true,
   });
   assert.match(result.answer, /^Attach/);
   assert.match(result.answer, /\.\n\nContinue CPR/);
@@ -779,9 +779,9 @@ test("verifier sees surrounding cues and conversation stays bounded", async () =
     acceptedVerification,
   ]);
   await generateVerifiedFollowUp({
-    activeEvidence: activeEvidence(),
     model,
     question: "Should compressions continue?",
+    activeEvidence: activeEvidence(),
     recentConversation: `OMITTED${" ".repeat(3100)}recent turn`,
   });
   assert.ok(model.calls.every((call) => !call.includes("OMITTED")));
@@ -807,11 +807,11 @@ test("rendering never drops a supporting citation or a verified claim", async ()
   const answer = renderGroundedClaims(
     [
       {
-        cueIds: ["T001", "T002", "T003"],
         text: "The clip describes preparing the AED",
+        cueIds: ["T001", "T002", "T003"],
       },
-      { cueIds: ["T001"], text: "Attach the pads" },
-      { cueIds: ["T002"], text: "Continue CPR during preparation" },
+      { text: "Attach the pads", cueIds: ["T001"] },
+      { text: "Continue CPR during preparation", cueIds: ["T002"] },
     ],
     cues,
     "partial"
@@ -829,11 +829,11 @@ test("verified initial output preserves the video-card and persisted stream cont
   const model = scriptedModel([supportedClaims, acceptedVerification]);
   const source = activeEvidence({ citations: [evidence[0]] });
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source,
-    initialAnswer: true,
     model,
     question: "How do I prepare the AED?",
+    activeEvidence: source,
     recentConversation: "",
+    initialAnswer: true,
   });
   const output = toVerifiedProcedureOutput(source, result);
   assert.deepEqual(output.citations, [evidence[1]]);
@@ -842,19 +842,19 @@ test("verified initial output preserves the video-card and persisted stream cont
   const stream = createUIMessageStream<ChatMessage>({
     execute: ({ writer }) => {
       writer.write({
-        input: { action: "search_new_source", query: source.retrievalQuery },
+        type: "tool-input-available",
         toolCallId: "retrieval",
         toolName: "searchProcedure",
-        type: "tool-input-available",
+        input: { query: source.retrievalQuery, action: "search_new_source" },
       });
       writer.write({
-        output,
-        toolCallId: "retrieval",
         type: "tool-output-available",
+        toolCallId: "retrieval",
+        output,
       });
-      writer.write({ id: "answer", type: "text-start" });
-      writer.write({ delta: result.answer, id: "answer", type: "text-delta" });
-      writer.write({ id: "answer", type: "text-end" });
+      writer.write({ type: "text-start", id: "answer" });
+      writer.write({ type: "text-delta", id: "answer", delta: result.answer });
+      writer.write({ type: "text-end", id: "answer" });
     },
   });
   let message: ChatMessage | undefined;
@@ -884,11 +884,11 @@ test("a failed initial verification cannot leave the video card marked answered"
   ]);
   const source = activeEvidence();
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source,
-    initialAnswer: true,
     model,
     question: "How do I prepare it?",
+    activeEvidence: source,
     recentConversation: "",
+    initialAnswer: true,
   });
   const output = toVerifiedProcedureOutput(source, result);
   assert.equal(output.status, "abstained");
@@ -909,18 +909,18 @@ test("multiple trailing citations cannot hide an uncited instruction", () => {
 test("initial backend claims are rewritten for the question and verified", async () => {
   const model = scriptedModel([supportedClaims, acceptedVerification]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: activeEvidence({
-      groundedClaims: [
-        {
-          citation_ids: ["S13"],
-          text: "Keep chest compressions going while the AED is prepared",
-        },
-      ],
-    }),
-    initialAnswer: true,
     model,
     question: "How do I prepare the AED?",
     recentConversation: "",
+    initialAnswer: true,
+    activeEvidence: activeEvidence({
+      groundedClaims: [
+        {
+          text: "Keep chest compressions going while the AED is prepared",
+          citation_ids: ["S13"],
+        },
+      ],
+    }),
   });
   assert.equal(model.calls.length, 3);
   assert.equal(result.verified, true);
@@ -930,15 +930,15 @@ test("initial backend claims are rewritten for the question and verified", async
 test("unknown backend claim citations cannot reach verification or the answer", async () => {
   const model = scriptedModel([acceptedVerification]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: activeEvidence({
-      groundedClaims: [
-        { citation_ids: ["missing"], text: "Unsupported action" },
-      ],
-    }),
-    initialAnswer: true,
     model,
     question: "How do I prepare the AED?",
     recentConversation: "",
+    initialAnswer: true,
+    activeEvidence: activeEvidence({
+      groundedClaims: [
+        { text: "Unsupported action", citation_ids: ["missing"] },
+      ],
+    }),
   });
   assert.equal(model.calls.length, 0);
   assert.equal(result.taxonomy, "nonanswerable");
@@ -949,16 +949,16 @@ test("two questions get separate answers and an unsupported second part is visib
     supportedClaims,
     acceptedVerification,
     JSON.stringify({
-      claims: [],
       intent: "why bleeding affects health",
       unsupportedAspect: "how bleeding affects health",
+      claims: [],
     }),
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: activeEvidence(),
-    initialAnswer: true,
     model,
     question: "How do I prepare the AED? How does bleeding affect health?",
+    initialAnswer: true,
+    activeEvidence: activeEvidence(),
     recentConversation: "",
   });
   assert.match(result.answer, /Keep chest compressions going/);
@@ -978,20 +978,20 @@ test("both supported questions are answered instead of reusing the first answer"
     acceptedVerification,
     JSON.stringify({
       claims: [
-        { cueIds: ["T001"], text: "Attach the AED pads to the bare chest" },
+        { text: "Attach the AED pads to the bare chest", cueIds: ["T001"] },
       ],
     }),
     JSON.stringify({
-      claims: [{ claimIndex: 0, cueIds: ["T001"], support: "full" }],
-      utility: 5,
       verdict: "accept",
+      utility: 5,
+      claims: [{ claimIndex: 0, support: "full", cueIds: ["T001"] }],
     }),
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: activeEvidence(),
-    initialAnswer: true,
     model,
     question: "How do I prepare the AED and where do the pads go?",
+    initialAnswer: true,
+    activeEvidence: activeEvidence(),
     recentConversation: "",
   });
   assert.match(result.answer, /Keep chest compressions going/);
@@ -1034,8 +1034,8 @@ test("initial two-claim answers have an opening and a separate practical detail"
     "../../lib/ai/medical-follow-up"
   );
   const claims = [
-    { cueIds: ["T001"], text: "Prepare the AED" },
-    { cueIds: ["T002"], text: "Keep CPR going" },
+    { text: "Prepare the AED", cueIds: ["T001"] },
+    { text: "Keep CPR going", cueIds: ["T002"] },
   ];
   const initial = renderGroundedClaims(
     claims,
@@ -1061,8 +1061,8 @@ test("checking answers retain all steps under a neutral conversational introduct
   );
   const answer = renderGroundedClaims(
     [
-      { cueIds: ["T001"], text: "Prepare the AED" },
-      { cueIds: ["T002"], text: "Keep CPR going" },
+      { text: "Prepare the AED", cueIds: ["T001"] },
+      { text: "Keep CPR going", cueIds: ["T002"] },
     ],
     cues,
     "sufficient",
@@ -1082,47 +1082,47 @@ test("follow-up timestamp labels preserve exact fractional playback coordinates"
   const linked = linkFollowUpTimestamps(
     "Press for five seconds [1:18–1:24].",
     "example",
-    [{ endSeconds: 84.42, startSeconds: 78.5, text: "Press" }]
+    [{ text: "Press", startSeconds: 78.5, endSeconds: 84.42 }]
   );
   assert.match(linked, /clip=78\.5,84\.42/);
   assert.deepEqual(
     parseEvidenceTimestampHref("#medix-evidence=example&clip=78.5,84.42"),
-    { endSeconds: 84.42, evidenceBundleId: "example", startSeconds: 78.5 }
+    { evidenceBundleId: "example", startSeconds: 78.5, endSeconds: 84.42 }
   );
 });
 
 test("a reference-only answer keeps the medical situation available for later turns", () => {
   const output = activeEvidence({
-    citations: [],
+    videoId: null,
     evidenceBundleId: null,
     evidenceContext: [],
+    citations: [],
+    renderMediaWorkspace: false,
+    sourceRetrievalQuery: "My arm bandage is tight",
     medicalSources: [
       {
-        checkedAt: "2026-10-15",
         id: "K004",
         title: "Bandages",
         url: "https://www.sja.org.uk/first-aid-advice/bandage-dressing/",
+        checkedAt: "2026-10-15",
       },
     ],
-    renderMediaWorkspace: false,
-    sourceRetrievalQuery: "My arm bandage is tight",
-    videoId: null,
   });
   const message = {
     id: "reference-answer",
+    role: "assistant",
     parts: [
       {
+        type: "tool-searchProcedure",
+        toolCallId: "ref",
+        state: "output-available",
         input: {
-          action: "search_new_source",
           query: "My arm bandage is tight",
+          action: "search_new_source",
         },
         output,
-        state: "output-available",
-        toolCallId: "ref",
-        type: "tool-searchProcedure",
       },
     ],
-    role: "assistant",
   } as unknown as ChatMessage;
   const context = buildConversationContext([message]);
   assert.equal(context.activeProcedure, "My arm bandage is tight");

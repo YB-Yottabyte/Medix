@@ -13,65 +13,65 @@ import type { ProcedureToolOutput } from "../../lib/ai/tools/search-procedure";
 
 const source = (text: string) =>
   ({
+    status: "answered",
     answerable: true,
-    citations: [],
+    safetyDisposition: "supported",
     evidenceBundleId: "test",
+    retrievalQuery: "Demonstration of bowl placement",
+    sourceRetrievalQuery: "Demonstration of bowl placement",
+    citations: [],
+    renderMediaWorkspace: true,
     evidenceContext: [
       {
-        clip_end_seconds: 4,
-        clip_start_seconds: 0,
         cue_id: "T001",
-        end_seconds: 14,
         start_seconds: 10,
+        end_seconds: 14,
+        clip_start_seconds: 0,
+        clip_end_seconds: 4,
         text,
       },
     ],
-    renderMediaWorkspace: true,
-    retrievalQuery: "Demonstration of bowl placement",
-    safetyDisposition: "supported",
-    sourceRetrievalQuery: "Demonstration of bowl placement",
-    status: "answered",
   }) as unknown as ProcedureToolOutput;
 function model(outputs: unknown[]) {
   const calls: string[] = [];
   return {
     calls,
     model: {
+      specificationVersion: "v3",
+      provider: "test",
+      modelId: "test",
+      supportedUrls: {},
       doGenerate: async ({ prompt }: { prompt: unknown }) => {
         calls.push(JSON.stringify(prompt));
         return {
-          content: [{ text: JSON.stringify(outputs.shift()), type: "text" }],
           finishReason: "stop",
           usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } },
+          content: [{ type: "text", text: JSON.stringify(outputs.shift()) }],
           warnings: [],
         };
       },
-      modelId: "test",
-      provider: "test",
-      specificationVersion: "v3",
-      supportedUrls: {},
     } as unknown as LanguageModel,
   };
 }
 const selected = {
-  relatedCueIds: [],
   relation: "continue_to_use_evidence",
   sufficiency: "sufficient",
   supportingCueIds: ["T001"],
+  relatedCueIds: [],
 };
 const claim = (text: string) => ({
-  claims: [{ cueIds: ["T001"], role: "answer", text }],
-  followUpQuestion: null,
   intent: "rationale",
   unsupportedAspect: "",
+  followUpQuestion: null,
+  claims: [{ text, cueIds: ["T001"], role: "answer" }],
 });
 const accepted = {
-  claims: [
-    { claimIndex: 0, cueIds: ["T001"], relevant: true, support: "full" },
-  ],
-  complete: true,
-  utility: 5,
   verdict: "accept",
+  utility: 5,
+  complete: true,
+  claims: [
+    { claimIndex: 0, support: "full", relevant: true, cueIds: ["T001"] },
+  ],
 };
 
 test("question intents cover training questions and derived why questions", () => {
@@ -112,11 +112,11 @@ test("supported rationale is generated and keeps exact clickable video provenanc
     accepted,
   ]);
   const result = await generateVerifiedFollowUp({
+    model: scripted.model,
+    question: "Why place the bowl below the bottle?",
     activeEvidence: source(
       "Place the bowl below the bottle to catch the drops."
     ),
-    model: scripted.model,
-    question: "Why place the bowl below the bottle?",
     recentConversation:
       "user: Where does the bowl go?\nassistant: Below the bottle.",
   });
@@ -146,9 +146,9 @@ test("action-only answer to why is repaired and cannot survive as a partial quot
     incomplete,
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source("Place the bowl below the bottle."),
     model: scripted.model,
     question: "Why place the bowl below the bottle?",
+    activeEvidence: source("Place the bowl below the bottle."),
     recentConversation: "assistant: Place the bowl below the bottle.",
   });
   assert.equal(result.taxonomy, "nonanswerable");
@@ -159,13 +159,13 @@ test("action-only answer to why is repaired and cannot survive as a partial quot
 
 test("unsupported causal claim is rejected even when its citation ID exists", async () => {
   const rejected = {
-    claims: [
-      { claimIndex: 0, cueIds: ["T001"], relevant: true, support: "none" },
-    ],
+    verdict: "reject",
+    utility: 1,
     complete: false,
     missingInformation: "The causal relationship is not in T001.",
-    utility: 1,
-    verdict: "reject",
+    claims: [
+      { claimIndex: 0, support: "none", relevant: true, cueIds: ["T001"] },
+    ],
   };
   const scripted = model([
     selected,
@@ -175,9 +175,9 @@ test("unsupported causal claim is rejected even when its citation ID exists", as
     rejected,
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source("Place the bowl below the bottle."),
     model: scripted.model,
     question: "Why place the bowl below the bottle?",
+    activeEvidence: source("Place the bowl below the bottle."),
     recentConversation: "",
   });
   assert.equal(result.citedCues.length, 0);
@@ -211,11 +211,11 @@ test("why requires an explicit completeness decision rather than assuming an omi
     unknownCompleteness,
   ]);
   const result = await generateVerifiedFollowUp({
+    model: scripted.model,
+    question: "Why place the bowl below the bottle?",
     activeEvidence: source(
       "Place the bowl below the bottle to catch the drops."
     ),
-    model: scripted.model,
-    question: "Why place the bowl below the bottle?",
     recentConversation: "",
   });
   assert.equal(result.taxonomy, "nonanswerable");

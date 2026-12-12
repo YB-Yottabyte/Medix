@@ -1,4 +1,5 @@
 "use client";
+
 import { CaptionsIcon, ChevronDownIcon, PlayCircleIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -91,12 +92,12 @@ export function ProcedureCard({
   const abstained =
     output.status === "abstained" || output.answerable === false;
   const hasEvidenceMedia = shouldRenderEvidenceWorkspace({
-    answerable: output.answerable,
-    hasCitations: citations.length > 0,
-    hasMedia: Boolean(output.clipUrl || output.videoId),
-    renderMediaWorkspace: output.renderMediaWorkspace,
-    retrievalDecision: output.retrievalDecision,
     status: output.status,
+    answerable: output.answerable,
+    retrievalDecision: output.retrievalDecision,
+    renderMediaWorkspace: output.renderMediaWorkspace,
+    hasMedia: Boolean(output.clipUrl || output.videoId),
+    hasCitations: citations.length > 0,
   });
   const displayAnswer = sanitizeProcedureAnswer(
     writtenAnswer.trim() || (abstained ? (output.answer ?? "") : ""),
@@ -142,11 +143,11 @@ export function ProcedureCard({
         return;
       }
       followUpRange.current = {
+        start: Math.max(0, detail.startSeconds),
         end: Math.min(
           clipEnd - clipStart,
           detail.endSeconds ?? clipEnd - clipStart
         ),
-        start: Math.max(0, detail.startSeconds),
       };
       video.currentTime = Math.min(
         Math.max(0, clipEnd - clipStart),
@@ -285,7 +286,7 @@ export function ProcedureCard({
         {timestampedAnswer ? (
           <div
             className={cn(
-              "relative text-[13px] text-foreground/90 leading-6 sm:text-sm",
+              "relative text-[13px] leading-6 text-foreground/90 sm:text-sm",
               isAnswerStreaming &&
                 "after:ml-1 after:inline-block after:h-3.5 after:w-[2px] after:translate-y-[2px] after:animate-pulse after:rounded-full after:bg-foreground/20 after:content-['']"
             )}
@@ -351,15 +352,15 @@ export function ProcedureCard({
           output.evidenceRole !== "related" && (
             <EvidenceProvenance
               cues={citations.map((citation) => ({
-                endSeconds: citation.clipEndSeconds,
-                startSeconds: citation.clipStartSeconds,
                 text: citation.text.trim().replace(/\s+/g, " "),
+                startSeconds: citation.clipStartSeconds,
+                endSeconds: citation.clipEndSeconds,
               }))}
               onSeek={seekToTime}
             />
           )}
         {output.abstentionReason && (
-          <div className="mt-2.5 max-w-4xl text-[11px] text-muted-foreground leading-5">
+          <div className="mt-2.5 max-w-4xl text-[11px] leading-5 text-muted-foreground">
             {output.abstentionReason}
           </div>
         )}
@@ -396,7 +397,7 @@ export function ProcedureCard({
               <div aria-busy={!realMediaVisible} className="grid">
                 <EvidenceWorkspaceSkeleton
                   className={cn(
-                    "transition-opacity duration-500 [grid-area:1/1]",
+                    "[grid-area:1/1] transition-opacity duration-500",
                     realMediaVisible
                       ? "pointer-events-none opacity-0"
                       : "opacity-100"
@@ -405,10 +406,10 @@ export function ProcedureCard({
                 <div
                   aria-hidden={!realMediaVisible}
                   className={cn(
-                    "space-y-3 transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] [grid-area:1/1] motion-reduce:transition-none",
+                    "space-y-3 [grid-area:1/1] transition-[opacity,transform] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
                     realMediaVisible
                       ? "visible translate-y-0 opacity-100"
-                      : "pointer-events-none invisible translate-y-2 opacity-0"
+                      : "invisible pointer-events-none translate-y-2 opacity-0"
                   )}
                   inert={!realMediaVisible}
                 >
@@ -420,7 +421,7 @@ export function ProcedureCard({
                         : "grid-cols-1"
                     )}
                   >
-                    <div className="min-w-0 lg:border-border/60 lg:border-r">
+                    <div className="min-w-0 lg:border-r lg:border-border/60">
                       <div className="relative overflow-hidden bg-[#111]">
                         {output.clipUrl ? (
                           <video
@@ -469,7 +470,7 @@ export function ProcedureCard({
                       </div>
 
                       {citations.length > 0 && (
-                        <div className="border-border/60 border-t bg-card px-3 py-3">
+                        <div className="border-t border-border/60 bg-card px-3 py-3">
                           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                             <div className="font-medium text-[11px] text-foreground">
                               {output.evidenceRole === "related"
@@ -530,7 +531,7 @@ export function ProcedureCard({
 
                     {transcriptOpen && (
                       <aside className="flex min-h-[280px] flex-col bg-card lg:max-h-[475px]">
-                        <div className="flex h-11 shrink-0 items-center justify-between border-border/60 border-b px-3.5">
+                        <div className="flex h-11 shrink-0 items-center justify-between border-b border-border/60 px-3.5">
                           <div className="flex items-center gap-2 font-semibold text-[11px]">
                             <CaptionsIcon className="size-3.5 text-muted-foreground" />
                             Relevant transcript
@@ -581,7 +582,7 @@ export function ProcedureCard({
                               ))}
                             </ol>
                           ) : (
-                            <div className="flex h-full min-h-40 items-center justify-center px-6 text-center text-[11px] text-muted-foreground leading-5">
+                            <div className="flex h-full min-h-40 items-center justify-center px-6 text-center text-[11px] leading-5 text-muted-foreground">
                               This response abstained before transcript claims
                               could be cited. The localized clip remains
                               available for review.

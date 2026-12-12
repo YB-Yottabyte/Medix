@@ -104,22 +104,22 @@ export function toProcedureToolOutput(
   queryWasContextualized = false
 ): ProcedureToolOutput {
   return {
-    // Keep validator diagnostics server-side. They are useful for research
-    // logs, but are not an appropriate user-facing medical explanation.
-    abstentionReason: null,
     // The canonical response is a compact validation artifact, not the
     // user-facing answer. Exposing it for answered results encourages chat
     // models to copy the two-line summary verbatim.
     answer:
       result.status === "abstained" ? publicAbstentionMessage(result) : null,
-    answerable: result.status === "answered",
-    citations: result.citations,
-    confidence: result.confidence ?? null,
-    emergencyWarning: result.safety_warning ?? null,
-    evidenceContext: result.evidence_context ?? result.citations,
-    groundedClaims: result.claims,
-    safetyDisposition: result.safety_disposition,
     status: result.status,
+    answerable: result.status === "answered",
+    confidence: result.confidence ?? null,
+    // Keep validator diagnostics server-side. They are useful for research
+    // logs, but are not an appropriate user-facing medical explanation.
+    abstentionReason: null,
+    emergencyWarning: result.safety_warning ?? null,
+    safetyDisposition: result.safety_disposition,
+    groundedClaims: result.claims,
+    citations: result.citations,
+    evidenceContext: result.evidence_context ?? result.citations,
     ...(result.visual_observation
       ? {
           imageContext: [
@@ -131,12 +131,18 @@ export function toProcedureToolOutput(
             .map((item) => item.slice(0, 120)),
         }
       : {}),
-    clipUrl: medixMediaUrl(result.clip_url),
-    endTime: result.end_seconds ?? null,
     evidenceBundleId: result.evidence_bundle_id ?? null,
-    followUpQuestion: null,
+    videoId: result.video_id ?? null,
+    videoUrl: result.video_url ?? null,
+    clipUrl: medixMediaUrl(result.clip_url),
+    startTime: result.start_seconds ?? null,
+    endTime: result.end_seconds ?? null,
     matchedProcedure: result.video_id ? result.query : null,
+    retrievalQuery,
+    sourceRetrievalQuery: retrievalQuery,
     queryWasContextualized,
+    retrievalDecision: "retrieve_new_source" as const,
+    followUpQuestion: null,
     renderMediaWorkspace:
       result.status === "answered" &&
       Boolean(result.clip_url || result.video_id) &&
@@ -145,12 +151,6 @@ export function toProcedureToolOutput(
       result.status === "answered"
         ? "Compose a direct, conversational answer from verified video cues and any checked medical references supplied by the response layer. Adapt detail to the question. Attach clip-relative timestamps only to video-supported claims; identify additional guidance with its checked source link. Never invent missing medical facts or citations."
         : "Explain the abstention without inventing missing medical guidance.",
-    retrievalDecision: "retrieve_new_source" as const,
-    retrievalQuery,
-    sourceRetrievalQuery: retrievalQuery,
-    startTime: result.start_seconds ?? null,
-    videoId: result.video_id ?? null,
-    videoUrl: result.video_url ?? null,
   };
 }
 
@@ -169,14 +169,14 @@ export function toContinuedProcedureToolOutput(
     answer: null,
     citations: evidenceContext,
     evidenceContext,
-    followUpQuestion: followUpQuestion.trim() || null,
+    retrievalQuery: sourceRetrievalQuery,
+    sourceRetrievalQuery,
     queryWasContextualized: true,
+    retrievalDecision: "continue_current_evidence",
+    followUpQuestion: followUpQuestion.trim() || null,
     renderMediaWorkspace: false,
     responseInstructions:
       "Answer the latest follow-up using only evidenceContext and citations from this current source, as a short chat reply with no heading or closing line. Keep the same evidence bundle, selected video, clip, and timestamps. Do not repeat the full original procedure unless the user asks. If these cues cannot support the answer, state that the current video does not cover the follow-up and offer to search the supported video collection. Do not search another source unless the user asks for one.",
-    retrievalDecision: "continue_current_evidence",
-    retrievalQuery: sourceRetrievalQuery,
-    sourceRetrievalQuery,
   };
 }
 
@@ -198,6 +198,21 @@ export function createSearchProcedureTool(
   return tool({
     description:
       "Use verified Medix procedure evidence. Continue with the current evidence for same-procedure follow-ups; search a new source only for a clear topic change or when the user explicitly asks for another video or source.",
+    inputSchema: z.object({
+      query: z
+        .string()
+        .min(3)
+        .max(500)
+        .describe(
+          "The current follow-up when reusing evidence, or a standalone conversation-summary query when searching a new source"
+        ),
+      action: z
+        .enum(["continue_current_evidence", "search_new_source"])
+        .default("continue_current_evidence")
+        .describe(
+          "Continue with the active video by default; search_new_source requires a clear topic change or an explicit user request for another source"
+        ),
+    }),
     execute: async ({ query, action }) => {
       if (options.continueCurrentEvidenceFirst && !currentEvidencePresented) {
         currentEvidencePresented = true;
@@ -220,14 +235,14 @@ export function createSearchProcedureTool(
         const result = await fetchMedixJson<ProcedureResponse>(
           options.imageBase64 ? "/api/multimodal/query" : "/api/query",
           {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               query: retrievalQuery,
               ...(options.imageBase64
                 ? { image_base64: options.imageBase64 }
                 : {}),
             }),
-            headers: { "Content-Type": "application/json" },
-            method: "POST",
           }
         );
         const output = toProcedureToolOutput(
@@ -249,8 +264,6 @@ export function createSearchProcedureTool(
           error.message.includes("Unable to reach the Medix backend");
         return toProcedureToolOutput(
           {
-            citations: [],
-            confidence: null,
             pipeline: "canonical-medix",
             query: retrievalQuery,
             response: connectionFailed
@@ -258,29 +271,16 @@ export function createSearchProcedureTool(
               : options.imageBase64
                 ? "I could not complete image processing or retrieve verified evidence right now. Please try again. I cannot provide procedure guidance without verified evidence."
                 : "I could not retrieve verified evidence right now. Please try again. I cannot provide procedure guidance without it.",
-            safety_disposition: "supported",
             status: "abstained",
+            confidence: null,
+            safety_disposition: "supported",
+            citations: [],
           },
           retrievalQuery,
           options.queryWasContextualized ?? false
         );
       }
     },
-    inputSchema: z.object({
-      action: z
-        .enum(["continue_current_evidence", "search_new_source"])
-        .default("continue_current_evidence")
-        .describe(
-          "Continue with the active video by default; search_new_source requires a clear topic change or an explicit user request for another source"
-        ),
-      query: z
-        .string()
-        .min(3)
-        .max(500)
-        .describe(
-          "The current follow-up when reusing evidence, or a standalone conversation-summary query when searching a new source"
-        ),
-    }),
   });
 }
 

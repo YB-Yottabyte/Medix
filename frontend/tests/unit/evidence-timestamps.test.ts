@@ -15,14 +15,14 @@ import {
 const citations: EvidenceCitation[] = [
   {
     cue_id: "T005",
-    end_seconds: 46,
     start_seconds: 43,
+    end_seconds: 46,
     text: "Pack the wound with gauze.",
   },
   {
     cue_id: "T006",
-    end_seconds: 51,
     start_seconds: 47,
+    end_seconds: 51,
     text: "Continue adding gauze.",
   },
 ];
@@ -40,8 +40,8 @@ test("clamps overlapping transcript cues to the clip boundary", () => {
     [
       {
         cue_id: "T001",
-        end_seconds: 30,
         start_seconds: 24,
+        end_seconds: 30,
         text: "A cue beginning before the clip.",
       },
     ],
@@ -71,8 +71,8 @@ test("renders numeric citation arrays as clickable clip-relative timestamps", ()
     "Pack the wound. [0:16–0:24](#medix-clip=16,24)"
   );
   assert.deepEqual(parseTimestampCitationHref("#medix-clip=16,24"), {
-    endSeconds: 24,
     startSeconds: 16,
+    endSeconds: 24,
   });
 });
 
@@ -187,15 +187,15 @@ test("medical source links remain links and verified safety paragraphs are not t
 test("playback merges overlapping relevant moments without playing unrelated gaps", () => {
   const mapped = mapCitationsToClip(
     [
-      { cue_id: "a", end_seconds: 16, start_seconds: 12, text: "a" },
-      { cue_id: "b", end_seconds: 19, start_seconds: 15, text: "b" },
-      { cue_id: "c", end_seconds: 34, start_seconds: 30, text: "c" },
+      { cue_id: "a", start_seconds: 12, end_seconds: 16, text: "a" },
+      { cue_id: "b", start_seconds: 15, end_seconds: 19, text: "b" },
+      { cue_id: "c", start_seconds: 30, end_seconds: 34, text: "c" },
     ],
     10,
     40
   );
   assert.deepEqual(relevantPlaybackRanges(mapped), [
-    { end: 9, start: 2 },
-    { end: 24, start: 20 },
+    { start: 2, end: 9 },
+    { start: 20, end: 24 },
   ]);
 });

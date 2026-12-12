@@ -17,24 +17,24 @@ test("Voyager sends non-thinking mode on the wire", async () => {
     );
     body = JSON.parse(String(init.body));
     return Response.json({
+      id: "mock",
+      created: 1,
+      model: DEFAULT_CHAT_MODEL,
       choices: [
         {
-          finish_reason: "stop",
           index: 0,
-          message: { content: "ok", role: "assistant" },
+          message: { role: "assistant", content: "ok" },
+          finish_reason: "stop",
         },
       ],
-      created: 1,
-      id: "mock",
-      model: DEFAULT_CHAT_MODEL,
-      usage: { completion_tokens: 1, prompt_tokens: 1, total_tokens: 2 },
+      usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
     });
   }) as typeof fetch;
   try {
     const result = await generateText({
-      maxRetries: 0,
       model: getLanguageModel(DEFAULT_CHAT_MODEL),
       prompt: "Hello",
+      maxRetries: 0,
     });
     assert.equal(result.text, "ok");
     assert.deepEqual(body.chat_template_kwargs, { enable_thinking: false });

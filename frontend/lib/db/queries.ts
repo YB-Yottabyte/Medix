@@ -38,7 +38,7 @@ const db = drizzle(client);
 export async function getUser(email: string): Promise<User[]> {
   try {
     return await db.select().from(user).where(eq(user.email, email));
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to get user by email"
@@ -69,9 +69,9 @@ export async function getOrCreateClerkUser({
         .update(user)
         .set({
           email,
-          emailVerified: true,
-          image: image ?? clerkUser.image,
           name: name ?? clerkUser.name,
+          image: image ?? clerkUser.image,
+          emailVerified: true,
           updatedAt: new Date(),
         })
         .where(eq(user.id, clerkUser.id))
@@ -94,9 +94,9 @@ export async function getOrCreateClerkUser({
         .update(user)
         .set({
           clerkUserId,
-          emailVerified: true,
-          image: image ?? existingUser.image,
           name: name ?? existingUser.name,
+          image: image ?? existingUser.image,
+          emailVerified: true,
           password: null,
           updatedAt: new Date(),
         })
@@ -110,14 +110,14 @@ export async function getOrCreateClerkUser({
       .values({
         clerkUserId,
         email,
-        emailVerified: true,
-        image: image ?? null,
         name: name ?? null,
+        image: image ?? null,
         password: null,
+        emailVerified: true,
       })
       .returning();
     return createdUser;
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to connect Clerk user to Medix"
@@ -130,7 +130,7 @@ export async function createUser(email: string, password: string) {
 
   try {
     return await db.insert(user).values({ email, password: hashedPassword });
-  } catch {
+  } catch (_error) {
     throw new ChatbotError("bad_request:database", "Failed to create user");
   }
 }
@@ -154,14 +154,14 @@ export async function getOrCreateOAuthUser({
       .insert(user)
       .values({
         email,
-        emailVerified: true,
-        image: image ?? null,
         name: name ?? null,
+        image: image ?? null,
         password: null,
+        emailVerified: true,
       })
       .returning();
     return createdUser;
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to create OAuth user"
@@ -175,10 +175,10 @@ export async function createGuestUser() {
 
   try {
     return await db.insert(user).values({ email, password }).returning({
-      email: user.email,
       id: user.id,
+      email: user.email,
     });
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to create guest user"
@@ -199,13 +199,13 @@ export async function saveChat({
 }) {
   try {
     return await db.insert(chat).values({
-      createdAt: new Date(),
       id,
-      title,
+      createdAt: new Date(),
       userId,
+      title,
       visibility,
     });
-  } catch {
+  } catch (_error) {
     throw new ChatbotError("bad_request:database", "Failed to save chat");
   }
 }
@@ -221,7 +221,7 @@ export async function deleteChatById({ id }: { id: string }) {
       .where(eq(chat.id, id))
       .returning();
     return chatsDeleted;
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to delete chat by id"
@@ -252,7 +252,7 @@ export async function deleteAllChatsByUserId({ userId }: { userId: string }) {
       .returning();
 
     return { deletedCount: deletedChats.length };
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to delete all chats by user id"
@@ -287,7 +287,7 @@ export async function deleteUserAccount({ userId }: { userId: string }) {
 
       return deletedUser ?? null;
     });
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to delete user account"
@@ -363,7 +363,7 @@ export async function getChatsByUserId({
       chats: hasMore ? filteredChats.slice(0, limit) : filteredChats,
       hasMore,
     };
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to get chats by user id"
@@ -379,7 +379,7 @@ export async function getChatById({ id }: { id: string }) {
     }
 
     return selectedChat;
-  } catch {
+  } catch (_error) {
     throw new ChatbotError("bad_request:database", "Failed to get chat by id");
   }
 }
@@ -387,7 +387,7 @@ export async function getChatById({ id }: { id: string }) {
 export async function saveMessages({ messages }: { messages: DBMessage[] }) {
   try {
     return await db.insert(message).values(messages);
-  } catch {
+  } catch (_error) {
     throw new ChatbotError("bad_request:database", "Failed to save messages");
   }
 }
@@ -401,7 +401,7 @@ export async function updateMessage({
 }) {
   try {
     return await db.update(message).set({ parts }).where(eq(message.id, id));
-  } catch {
+  } catch (_error) {
     throw new ChatbotError("bad_request:database", "Failed to update message");
   }
 }
@@ -413,7 +413,7 @@ export async function getMessagesByChatId({ id }: { id: string }) {
       .from(message)
       .where(eq(message.chatId, id))
       .orderBy(asc(message.createdAt));
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to get messages by chat id"
@@ -444,10 +444,10 @@ export async function voteMessage({
     }
     return await db.insert(vote).values({
       chatId,
-      isUpvoted: type === "up",
       messageId,
+      isUpvoted: type === "up",
     });
-  } catch {
+  } catch (_error) {
     throw new ChatbotError("bad_request:database", "Failed to vote message");
   }
 }
@@ -455,7 +455,7 @@ export async function voteMessage({
 export async function getVotesByChatId({ id }: { id: string }) {
   try {
     return await db.select().from(vote).where(eq(vote.chatId, id));
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to get votes by chat id"
@@ -480,15 +480,15 @@ export async function saveDocument({
     return await db
       .insert(document)
       .values({
-        content,
-        createdAt: new Date(),
         id,
-        kind,
         title,
+        kind,
+        content,
         userId,
+        createdAt: new Date(),
       })
       .returning();
-  } catch {
+  } catch (_error) {
     throw new ChatbotError("bad_request:database", "Failed to save document");
   }
 }
@@ -538,7 +538,7 @@ export async function getDocumentsById({ id }: { id: string }) {
       .orderBy(asc(document.createdAt));
 
     return documents;
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to get documents by id"
@@ -555,7 +555,7 @@ export async function getDocumentById({ id }: { id: string }) {
       .orderBy(desc(document.createdAt));
 
     return selectedDocument;
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to get document by id"
@@ -584,7 +584,7 @@ export async function deleteDocumentsByIdAfterTimestamp({
       .delete(document)
       .where(and(eq(document.id, id), gt(document.createdAt, timestamp)))
       .returning();
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to delete documents by id after timestamp"
@@ -599,7 +599,7 @@ export async function saveSuggestions({
 }) {
   try {
     return await db.insert(suggestion).values(suggestions);
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to save suggestions"
@@ -617,7 +617,7 @@ export async function getSuggestionsByDocumentId({
       .select()
       .from(suggestion)
       .where(eq(suggestion.documentId, documentId));
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to get suggestions by document id"
@@ -628,7 +628,7 @@ export async function getSuggestionsByDocumentId({
 export async function getMessageById({ id }: { id: string }) {
   try {
     return await db.select().from(message).where(eq(message.id, id));
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to get message by id"
@@ -668,7 +668,7 @@ export async function deleteMessagesByChatIdAfterTimestamp({
           and(eq(message.chatId, chatId), inArray(message.id, messageIds))
         );
     }
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to delete messages by chat id after timestamp"
@@ -685,7 +685,7 @@ export async function updateChatVisibilityById({
 }) {
   try {
     return await db.update(chat).set({ visibility }).where(eq(chat.id, chatId));
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to update chat visibility by id"
@@ -702,9 +702,8 @@ export async function updateChatTitleById({
 }) {
   try {
     return await db.update(chat).set({ title }).where(eq(chat.id, chatId));
-  } catch {
-    // Title generation is best-effort; never log conversation content.
-    console.warn("Conversation title could not be updated");
+  } catch (_error) {
+    return;
   }
 }
 
@@ -734,7 +733,7 @@ export async function getMessageCountByUserId({
       .execute();
 
     return stats?.count ?? 0;
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to get message count by user id"
@@ -752,8 +751,8 @@ export async function createStreamId({
   try {
     await db
       .insert(stream)
-      .values({ chatId, createdAt: new Date(), id: streamId });
-  } catch {
+      .values({ id: streamId, chatId, createdAt: new Date() });
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to create stream id"
@@ -771,7 +770,7 @@ export async function getStreamIdsByChatId({ chatId }: { chatId: string }) {
       .execute();
 
     return streamIds.map(({ id }) => id);
-  } catch {
+  } catch (_error) {
     throw new ChatbotError(
       "bad_request:database",
       "Failed to get stream ids by chat id"

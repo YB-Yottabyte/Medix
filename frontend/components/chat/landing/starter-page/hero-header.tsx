@@ -20,7 +20,7 @@ function MedixWordmark({ collapseStage }: { collapseStage: number }) {
 
   return (
     <motion.span
-      className="relative inline-flex h-9 items-center overflow-visible font-semibold text-[1.6rem] text-slate-950 leading-none tracking-[-0.025em]"
+      className="relative inline-flex h-9 items-center overflow-visible text-[1.6rem] font-semibold leading-none tracking-[-0.025em] text-slate-950"
       data-medix-wordmark
     >
       <motion.span
@@ -34,7 +34,7 @@ function MedixWordmark({ collapseStage }: { collapseStage: number }) {
       <motion.span
         animate={{ opacity: 1, scaleY: 1 }}
         aria-hidden
-        className="mx-[0.14em] inline-block h-[0.92em] w-[0.28em] shrink-0 origin-center bg-sky-500 transition-[margin,transform] duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] [clip-path:polygon(0_0,34%_0,100%_100%,66%_100%)] group-hover:mx-[0.2em] group-hover:scale-x-110"
+        className="mx-[0.14em] inline-block h-[0.92em] w-[0.28em] shrink-0 origin-center bg-sky-500 [clip-path:polygon(0_0,34%_0,100%_100%,66%_100%)] transition-[margin,transform] duration-1000 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:mx-[0.2em] group-hover:scale-x-110"
         initial={prefersReducedMotion ? false : { opacity: 0, scaleY: 0.16 }}
         transition={{
           delay: prefersReducedMotion ? 0 : 0.5,
@@ -190,7 +190,7 @@ export function HeroHeader() {
                 />
               </a>
               <Link
-                className="flex h-10 items-center rounded-full px-4 font-medium text-[13px] text-slate-600 transition-colors duration-300 hover:bg-slate-100 hover:text-slate-950"
+                className="flex h-10 items-center rounded-full px-4 text-[13px] font-medium text-slate-600 transition-colors duration-300 hover:bg-slate-100 hover:text-slate-950"
                 href="/login"
               >
                 Log in
@@ -201,7 +201,7 @@ export function HeroHeader() {
               >
                 <span className="relative z-10 flex items-center gap-1.5">
                   Try Medix
-                  <ArrowUpRight className="size-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  <ArrowUpRight className="size-3.5 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                 </span>
               </Button>
             </div>
@@ -247,12 +247,12 @@ export function HeroHeader() {
             inert={!menuState}
           >
             <div className="min-h-0">
-              <div className="border-slate-200/80 border-t py-4">
+              <div className="border-t border-slate-200/80 py-4">
                 <ul className="grid gap-1">
                   {menuItems.map((item) => (
                     <li key={item.name}>
                       <Link
-                        className="block rounded-xl px-3 py-2.5 text-slate-700 text-sm hover:bg-slate-100"
+                        className="block rounded-xl px-3 py-2.5 text-sm text-slate-700 hover:bg-slate-100"
                         href={navHref(item.href)}
                         onClick={() => setMenuState(false)}
                       >

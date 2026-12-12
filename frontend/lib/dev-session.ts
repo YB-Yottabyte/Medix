@@ -47,19 +47,19 @@ export async function getAppSession(): Promise<AppSession | null> {
       const medixUser = await getOrCreateClerkUser({
         clerkUserId: userId,
         email,
-        image: clerkUser.imageUrl,
         name:
           typeof clerkUser.unsafeMetadata.medixDisplayName === "string"
             ? clerkUser.unsafeMetadata.medixDisplayName
             : clerkUser.fullName,
+        image: clerkUser.imageUrl,
       });
 
       return {
         user: {
-          email: medixUser.email,
           id: medixUser.id,
-          image: medixUser.image,
+          email: medixUser.email,
           name: medixUser.name,
+          image: medixUser.image,
           type: "regular",
         },
       };
@@ -71,10 +71,10 @@ export async function getAppSession(): Promise<AppSession | null> {
     return guestSession?.user?.type === "guest"
       ? {
           user: {
-            email: guestSession.user.email ?? null,
             id: guestSession.user.id,
-            image: guestSession.user.image ?? null,
+            email: guestSession.user.email ?? null,
             name: guestSession.user.name ?? null,
+            image: guestSession.user.image ?? null,
             type: guestSession.user.type,
           },
         }
@@ -86,10 +86,10 @@ export async function getAppSession(): Promise<AppSession | null> {
     return session?.user
       ? {
           user: {
-            email: session.user.email ?? null,
             id: session.user.id,
-            image: session.user.image ?? null,
+            email: session.user.email ?? null,
             name: session.user.name ?? null,
+            image: session.user.image ?? null,
             type: session.user.type,
           },
         }
@@ -108,8 +108,8 @@ export async function getAppSession(): Promise<AppSession | null> {
 
   return {
     user: {
-      email: localUser.email,
       id: localUser.id,
+      email: localUser.email,
       name: localUser.name ?? "Local Developer",
       type: "regular",
     },
