@@ -316,5 +316,5 @@ parts.append("</svg>")
 svg = "\n".join(parts)
 for banned in ("ASU", "Sol", "Voyager", "Arizona"):
     assert not re.search(rf">[^<]*\b{banned}\b[^<]*<", svg), f"name left in figure: {banned}"
-out_path.write_text(svg)
+out_path.write_text(svg.rstrip("\n") + "\n")
 print("wrote", out_path)

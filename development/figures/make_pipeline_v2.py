@@ -323,5 +323,5 @@ parts.append(
 )
 
 parts.append("</svg>")
-out_path.write_text("\n".join(parts))
+out_path.write_text("\n".join(parts) + "\n")
 print("wrote", out_path)
