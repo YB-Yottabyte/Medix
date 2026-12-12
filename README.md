@@ -9,31 +9,51 @@
 [![Next.js](https://img.shields.io/badge/Next.js-frontend-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
 
-[**Quick Start**](#quick-start) · [**How It Works**](#how-a-question-is-answered) · [**Results**](#results) · [**Configuration**](#configuration) · [**Experiments**](#reproducing-the-experiments) · [**Project Structure**](#project-structure) · [**FAQ**](#faq)
+<br>
+
+[**What Is Medix**](#what-is-medix) · [**Quick Start**](#quick-start) · [**How It Works**](#how-a-question-is-answered) · [**Results**](#results) · [**Settings**](#settings) · [**Project Structure**](#project-structure) · [**FAQ**](#faq)
 
 </div>
 
-A caregiver who asks how to do a procedure is best helped by **seeing it done**: the right moment in a
-trustworthy instructional video, with the steps spelled out. Video question-answering systems can find
-a plausible video, but they often **pick the wrong one and give no sign that they are unsure**. Medix
-treats this as a **source selection problem**: it learns which candidate video actually answers the
-question, attaches a confidence gate with a finite-sample error guarantee, and only states what the
-chosen video's transcript supports.
+<br>
 
 > [!WARNING]
-> Medix is a research prototype for education and research. It is not a medical device and must not
-> replace professional medical care or emergency services.
+> Medix is a research prototype for learning and research.
+> It is **not** a medical device. Do not use it in place of a doctor or emergency services.
 
----
+<br>
+
+## What Is Medix
+
+Medix answers questions like **"How do I bandage a cut?"** or **"How do I do CPR on a child?"**
+
+Instead of only writing text, it shows you **the exact moment in a real instructional video** where the
+step is done, together with a short list of steps.
+
+<br>
+
+**The problem it solves.** Many video question-answering systems can find *a* related video.
+But they often pick **the wrong video**, and they never tell you when they are unsure.
+
+**What Medix does differently.**
+
+1. It **learns which video really answers the question**, instead of trusting the top search result.
+2. It **tells you when it is unsure**, using a confidence check with a measured error rate.
+3. It **only says what the video supports.** Every step in the answer points to the lines in the
+   video's transcript that back it up.
+
+<br>
 
 ### News
 
-> **[Dec 2026]** Learned source selector released: right video for **65.5%** of validation questions,
-> up from 58.6%. A Learn-then-Test confidence gate marks the answers to trust (92.2% right on the 35% it
-> is confident about).
+> **[Dec 2026]** New learned video picker. It chooses the right video for **65.5%** of test-style
+> (validation) questions, up from 58.6%. A new confidence check marks the answers you can trust: when it
+> is confident, it is right **92%** of the time.
 >
-> **[Oct 2026]** Production setup: API token authentication, request limits, a readiness probe, a
-> private clip proxy, and Docker, Render and Vercel configurations.
+> **[Oct 2026]** Ready for deployment: login tokens between the app and the API, request limits, a
+> health check for servers, private video clips, and setups for Docker, Render and Vercel.
+
+<br>
 
 ---
 
@@ -41,93 +61,143 @@ chosen video's transcript supports.
 
 <p align="center">
   <img src="development/figures/medix_pipeline_paper.svg" alt="Medix pipeline" width="100%">
-  <br><em>Top: prepared once (transcripts, chunk embeddings, selector training). Bottom: what happens for
-  each question, from the safety filter to the grounded answer with its clip.</em>
+  <br><em>Top row: work done once, ahead of time. Bottom row: what happens each time someone asks a
+  question.</em>
 </p>
 
-- **Answers from video evidence:** every claim cites transcript cues from the chosen video, and the
-  reply comes with a clip cut at those cues.
-- **Learned source selection:** a fine-tuned reranker and 12 search, moment and rank features choose
-  one video from a pool of 20 candidates.
-- **Knows when it is unsure:** a confidence gate either warns or abstains, with at most 10% wrong
-  sources among confident answers (with 90% confidence).
-- **Safety first:** emergencies get the call-emergency-services notice; personal diagnosis requests
-  are declined.
-- **Full web app:** Next.js chat with clips, image input, voice answers and docs pages, backed by a
-  FastAPI service.
+<br>
 
-| | Typical video QA | Medix |
+**In one sentence:** Medix searches about 850 medical how-to videos, finds the best moment in each, picks
+the most likely video, checks how sure it is, and writes an answer that only uses what that video says.
+
+<br>
+
+| | A typical video Q&A system | Medix |
 |---|---|---|
-| **Which video** | Top search hit | Learned selector over 20 candidates, trained on 2,710 questions |
-| **Which moment** | Whole video or a fixed window | 90-second transcript windows ranked against the question |
-| **What it says** | Whatever the model writes | Each claim checked against cited cues or a dated medical reference |
-| **When unsure** | Answers anyway | Warns, or abstains and names the two closest videos |
+| **Which video?** | The top search result | A trained model picks from the top 20 candidates |
+| **Which part of the video?** | The whole video, or a fixed chunk | The 90-second stretch of transcript that best matches the question |
+| **What does it say?** | Whatever the language model writes | Only claims that the video transcript (or a trusted medical guide) supports |
+| **What if it is unsure?** | It answers anyway | It warns you, or it says "I'm not sure" and shows the two closest videos |
+
+<br>
+
+### Words used in this README
+
+| Word | Meaning here |
+|---|---|
+| **Transcript** | The spoken words of a video, written out with timestamps |
+| **Candidate** | One of the videos that search found for a question |
+| **Selector** | The small trained model that picks one video from the candidates |
+| **Reranker** | A model that reads the question and a video's text together and scores how well they match |
+| **Confidence gate** | A cutoff: if the selector is less sure than this, Medix warns you or holds back the clip |
+| **Abstain** | Medix chooses not to answer because it lacks good evidence |
+| **Backend / frontend** | The Python server that finds answers / the website you chat in |
+
+<br>
 
 ---
 
 ## Quick Start
 
-### Installation
+Follow these steps in order. Each command is meant to be run from the main `Medix` folder unless it
+says otherwise.
 
-You need [uv](https://docs.astral.sh/uv/), Node 22+ with `corepack`, and FFmpeg.
+<br>
+
+### Step 1. Install the tools
+
+You need three programs on your computer:
+
+- **[uv](https://docs.astral.sh/uv/)** – installs Python and the project's Python packages for you
+- **[Node.js 22 or newer](https://nodejs.org/)** – runs the website (it includes `corepack`, which
+  provides the `pnpm` package manager)
+- **[FFmpeg](https://ffmpeg.org/download.html)** – cuts short clips out of videos
+
+<br>
+
+### Step 2. Download Medix and its packages
 
 ```bash
 git clone https://github.com/YB-Yottabyte/Medix.git
 cd Medix
 
-uv sync --frozen --group dev                  # backend + dev tools (Python 3.12 from .python-version)
-uv sync --frozen --extra speech --group dev   # + local Kokoro speech for the Listen button
+uv sync --frozen --group dev
 ```
 
-Use `uv run` for every Python command; there is no need to activate `.venv` or use `pip`.
+The last command creates a private Python environment in `.venv/` with the exact versions this project
+was tested with. You do not need to activate it. Just put `uv run` in front of Python commands.
 
-### Set your keys
+Want the **Listen** button that reads answers aloud? Install the optional speech model too:
 
-Answers are written by Qwen 3.5 (27B) on ASU Research Computing's Voyager service. Copy the two
-example files; both copies are gitignored, so keys never reach the repository:
+```bash
+uv sync --frozen --extra speech --group dev
+```
+
+<br>
+
+### Step 3. Add your settings and key
+
+Medix writes its answers with the Qwen 3.5 language model, hosted on ASU Research Computing's
+**Voyager** service. You need a Voyager key for this.
+
+Copy the two example settings files:
 
 ```bash
 cp backend/config.example.yaml backend/config.yaml
 cp backend/.env.example backend/.env
 ```
 
-Then set your key in `backend/.env`:
+Open `backend/.env` in a text editor and fill in your key:
 
 ```bash
-ASU_RC_API_KEY=...
-MEDIX_API_TOKEN=          # optional locally; the same secret on backend and frontend in production
+ASU_RC_API_KEY=your-key-here
 ```
 
-### Prepare the evidence
+> [!NOTE]
+> `backend/config.yaml` and `backend/.env` are ignored by git, so your key is never uploaded.
+> Never paste a key into any other file.
 
-The catalog and the supported-video list ship with the repository. Transcripts, videos and the
-selector's reranker are too large for git and are built locally:
+<br>
+
+### Step 4. Get the videos and transcripts
+
+Medix answers from real videos, so it needs local copies of them. Some files come with the repository.
+The large ones you build yourself:
 
 ```text
 data/
-├── medvidqa_video_catalog.json        # one document per video (in git)
-├── supported_video_collection.json    # videos with local evidence (in git)
-├── transcript_cache/<video_id>.json   # development.scripts.cache_medvidqa_transcripts
-├── video_cache/<video_id>.mp4         # development.scripts.cache_medvidqa_videos
+├── medvidqa_video_catalog.json        included   one short description per video
+├── supported_video_collection.json    included   the videos Medix can answer from
+├── transcript_cache/<video_id>.json   you build  the video transcripts
+├── video_cache/<video_id>.mp4         you build  the video files
 └── models/
-    └── medvidqa-reranker-minilm-v1/   # fine-tuned reranker for selector v2 (optional)
+    └── medvidqa-reranker-minilm-v1/   optional   needed only for the learned video picker
 ```
 
-The cache commands are listed in
+The commands to build the transcripts and videos are in
 [development/evaluation/README.md](development/evaluation/README.md#end-to-end-retrieval-localization-and-evidence).
-Without the evidence, the API still starts: `/api/health` reports `degraded` and questions get an
-abstention instead of an answer.
 
-### Demonstration
+If you skip this step, Medix still starts. It will just reply that it does not have the evidence to
+answer.
 
-Start the backend with the learned selector and the confidence gate turned on:
+<br>
+
+### Step 5. Start the backend and ask a question
+
+Start the server, with the learned video picker and the confidence gate turned on:
 
 ```bash
 MEDIX_SOURCE_SELECTOR=on MEDIX_CONFIDENCE_GATE=on \
   uv run --env-file backend/.env --no-sync python -m backend.app
 ```
 
-Ask a question:
+Leave that terminal running. In a **second** terminal, check that it is up:
+
+```bash
+curl http://localhost:5001/api/health
+```
+
+Now ask a question:
 
 ```bash
 curl -X POST http://localhost:5001/api/query \
@@ -135,143 +205,212 @@ curl -X POST http://localhost:5001/api/query \
   -d '{"query":"How to perform CPR on a child?"}'
 ```
 
-The reply is a JSON object. The fields you will use most:
+<br>
 
-| Field | Meaning |
+The reply is JSON. These are the fields you will look at most:
+
+| Field | What it tells you |
 |---|---|
 | `status`, `response` | Whether Medix answered or abstained, and the answer text |
-| `video_id`, `video_url`, `clip_url` | The chosen video and the extracted clip |
-| `start_seconds`, `end_seconds` | Where the evidence is in the video |
-| `claims`, `citations` | Each claim with the transcript cues that support it |
-| `confidence`, `low_confidence` | Selector confidence, and whether it is below the gate |
-| `safety_disposition`, `abstention_reason` | Why a question was restricted or not answered |
+| `video_url`, `clip_url` | The video it chose, and the short clip it cut from it |
+| `start_seconds`, `end_seconds` | Where in the video the evidence is |
+| `claims`, `citations` | Each step of the answer, with the transcript lines that support it |
+| `confidence`, `low_confidence` | How sure the selector is, and whether that is below the gate |
+| `abstention_reason` | If Medix did not answer, why |
 
-Interactive API docs are at `http://localhost:5001/docs`.
+You can also try every request in your browser at **http://localhost:5001/docs**.
 
-### How a question is answered
+<br>
 
-Each step lives in its own module, so it can be tested and swapped on its own.
+### Step 6. Start the website (optional)
 
-**1. Safety filter** (`backend/services/pipeline.py`). How-to first-aid questions go ahead with an
-emergency notice attached; acute emergencies ("my baby is choking") get only the notice to call
-emergency services; personal diagnosis requests are declined.
-
-**2. Video search** (`backend/video_retrieval/`). At startup Medix embeds one title-and-author document
-per video with MiniLM. A question is matched against those documents and against short transcript
-passages, combining semantic similarity with word overlap.
-
-**3. Moment finding** (`backend/temporal_localization/`). For each candidate video, 90-second transcript
-windows (45-second stride) are scored against the question; the best window is the candidate moment.
-
-**4. Source selection** (`backend/selection/`). The selector scores each of the top 20 candidates with
-logistic regression over 12 features: search and window scores, a fine-tuned MiniLM reranker score,
-ranks, and each score relative to the best candidate. The highest-scoring video is chosen. With the
-selector off, Medix ranks the top 5 by `0.8 × search score + 0.2 × moment score`.
-
-**5. Confidence gate** (`backend/selection/`, `backend/services/grounded_qa.py`). If the selector's probability is below
-τ = 0.9928, the answer is flagged: in `warn` mode the reply opens with a caution and names another
-close match; in `abstain` mode no clip is shown and Medix names the two closest videos.
-
-**6. Grounded answer** (`backend/generation/`, `backend/video_processing/`). Qwen writes structured
-claims, and each must cite transcript cues from the chosen moment and share enough words with them.
-An answer that fails this check is rejected (Medix may try one other already-scored video); with no
-supported claims it abstains. FFmpeg cuts the clip from the chosen moment.
-
-The web app adds one more pass (`frontend/lib/ai/medical-follow-up.ts`): it writes the chat reply from
-the video cues and small, dated NHS and St John Ambulance summaries, then checks every claim again.
-
-### Run the web app
+The website is a chat app that talks to the backend from Step 5. It also needs a Postgres database
+(set `POSTGRES_URL` in `.env.local`).
 
 ```bash
 cd frontend
-cp .env.example .env.local                    # keep MEDIX_API_URL=http://127.0.0.1:5001
+cp .env.example .env.local
 corepack pnpm install --frozen-lockfile
-corepack pnpm db:migrate                      # needs Postgres (POSTGRES_URL)
-corepack pnpm dev                             # http://localhost:3000
+corepack pnpm db:migrate
+corepack pnpm dev
 ```
+
+Open **http://localhost:3000** in your browser.
+
+<br>
+
+---
+
+## How a Question Is Answered
+
+Here is what happens, step by step, when you ask Medix a question. Each step lives in its own folder,
+so you can read or change one part without touching the others.
+
+<br>
+
+**Step 1 · Safety check** – `backend/services/pipeline.py`
+
+Medix first looks at what kind of question it is.
+
+- A how-to question about an emergency ("How do I do the Heimlich maneuver?") is answered, with a
+  reminder to call emergency services.
+- An emergency happening right now ("My baby is choking") gets only the message to call emergency
+  services.
+- A request to diagnose yourself is declined.
+
+<br>
+
+**Step 2 · Search for videos** – `backend/video_retrieval/`
+
+When the server starts, it turns each video's title and author into numbers that capture meaning (an
+"embedding"). Your question is compared with those, and with short pieces of each transcript. The
+closest videos become the **candidates**.
+
+<br>
+
+**Step 3 · Find the best moment** – `backend/temporal_localization/`
+
+Each candidate's transcript is cut into 90-second pieces that overlap by 45 seconds. Each piece is
+scored against your question. The best-scoring piece is that video's **moment**.
+
+<br>
+
+**Step 4 · Pick one video** – `backend/selection/`
+
+The **selector** looks at the top 20 candidates and scores each one using 12 signals: the search score,
+the moment score, a **reranker** score, their ranks, and how each compares with the best candidate. The
+video with the highest score is chosen.
+
+If the selector is turned off, Medix uses a simple rule instead: among the top 5 videos, it picks the
+highest `0.8 × search score + 0.2 × moment score`.
+
+<br>
+
+**Step 5 · Check confidence** – `backend/selection/`, `backend/services/grounded_qa.py`
+
+If the selector's confidence is below the cutoff (0.9928), the answer is flagged:
+
+- In **`warn`** mode (default), the reply starts with a caution and names another close video.
+- In **`abstain`** mode, no clip is shown. Medix says it is not sure and names the two closest videos.
+
+<br>
+
+**Step 6 · Write a checked answer** – `backend/generation/`, `backend/video_processing/`
+
+The language model writes the answer as short claims. Every claim must point to transcript lines from the
+chosen moment, and must share enough words with them. If the answer fails this check, Medix may try one
+other candidate video. If nothing passes, it abstains. FFmpeg then cuts the video clip.
+
+<br>
+
+**On the website** – `frontend/lib/ai/medical-follow-up.ts`
+
+The chat app takes the backend's answer and writes a friendlier reply. It may also use short, dated
+first-aid guides from the NHS and St John Ambulance. A second pass checks every claim again before you
+see it.
+
+<br>
 
 ---
 
 ## Results
 
-Share of questions whose chosen video is the reference video on MedVidQA (2,710 train questions, out of
-fold; 145 validation questions). All methods choose from the same candidates.
+We measured how often Medix picks **the video that the MedVidQA dataset lists as the answer**.
 
-| Method | Train | Val |
+- **Train:** 2,710 questions. Each was scored by a model that did not see it during training.
+- **Validation:** 145 separate questions.
+
+All methods choose from the same candidate videos. Higher is better.
+
+<br>
+
+| Method | Train (%) | Validation (%) |
 |---|---:|---:|
-| Search, first result | 52.7 | 56.6 |
-| BM25 (title + transcript), first result | 55.6 | 57.9 |
-| MiniLM reranker, fine-tuned | 55.9 | 56.6 |
-| Selector with stock reranker (v1) | 56.6 | 58.6 |
-| **Selector with fine-tuned reranker (v2)** | **61.3** | **65.5** |
+| Take the first search result | 52.7 | 56.6 |
+| BM25 keyword search (title + transcript) | 55.6 | 57.9 |
+| Fine-tuned reranker on its own | 55.9 | 56.6 |
+| Selector with a standard reranker (v1) | 56.6 | 58.6 |
+| **Selector with a fine-tuned reranker (v2)** | **61.3** | **65.5** |
 
-**Confidence gate.** The threshold τ = 0.9928 was chosen on train with Learn-then-Test so that, with
-90% confidence, at most 10% of confident answers cite the wrong video.
+<br>
 
-| Split | Confident | Right when confident |
+**How well the confidence gate works.** The cutoff was chosen on the training questions with a method
+called *Learn-then-Test*. It comes with a guarantee: with 90% confidence, at most 10% of the answers it
+marks as "confident" point to the wrong video.
+
+| Questions | Marked confident | Right when confident |
 |---|---:|---:|
 | Train | 29.1% | 91.8% |
-| Validation | 35.2% (51 of 145) | 92.2% (95% CI 81.5–96.9) |
+| Validation | 35.2% (51 of 145) | 92.2% |
 
-Ablations, calibration and paired significance tests are produced by the scripts in
-[Reproducing the experiments](#reproducing-the-experiments).
+<br>
 
 ---
 
-## Configuration
+## Settings
 
-Video selection is controlled by environment variables. Defaults were chosen on the training questions.
+You turn features on and off with environment variables. Put them in front of the start command, as in
+Step 5, or add them to `backend/.env`.
 
-| Setting | Default | Effect |
+| Setting | Default | What it does |
 |---|---|---|
-| `MEDIX_SOURCE_SELECTOR` | `off` | `on` loads selector v2 (`backend/selection/source_selector_v2.json`); a path loads another selector |
-| `MEDIX_CONFIDENCE_GATE` | `off` | `on` uses the selector's stored threshold (v2: 0.9928); a number sets it directly |
-| `MEDIX_CONFIDENCE_GATE_MODE` | `warn` | `warn`: answer with a caution and `low_confidence: true`. `abstain`: no clip; name the two closest videos |
-| `MEDIX_SELECTION_RETRIEVAL_WEIGHT` | `0.8` | Search-score weight when the selector is off |
-| `MEDIX_CLIP_RERANK` | `off` | CLIP image check (~0.9 s per question); must be `off` with the selector |
-| `MEDIX_SAFETY_POLICY` | `v2` | `v1` reproduces the original policy that refused any emergency wording |
-| `MEDIX_VISION_PROVIDER` | `voyager` | `disabled` runs text-only |
+| `MEDIX_SOURCE_SELECTOR` | `off` | `on` uses the learned video picker (v2). Needs the reranker in `data/models/` |
+| `MEDIX_CONFIDENCE_GATE` | `off` | `on` turns on the confidence check (cutoff 0.9928). A number sets your own cutoff |
+| `MEDIX_CONFIDENCE_GATE_MODE` | `warn` | `warn` answers with a caution. `abstain` holds back the clip when unsure |
+| `MEDIX_SELECTION_RETRIEVAL_WEIGHT` | `0.8` | How much the simple rule trusts search over the moment score |
+| `MEDIX_CLIP_RERANK` | `off` | Extra image check with CLIP (slower). Keep it `off` when the selector is on |
+| `MEDIX_SAFETY_POLICY` | `v2` | `v1` brings back the older, stricter safety rules |
+| `MEDIX_VISION_PROVIDER` | `voyager` | `disabled` turns off image questions |
 
-`/api/health` lists the values in effect under `canonical_pipeline.effective`. Speech is set with
-`KOKORO_VOICE`, `KOKORO_LANG_CODE` and `KOKORO_SPEED`.
+To see which settings are active, open **http://localhost:5001/api/health** and look under
+`canonical_pipeline.effective`.
+
+<br>
 
 <details>
-<summary><b>API routes</b></summary>
+<summary><b>All API routes</b></summary>
 
-| Route | Purpose |
+<br>
+
+| Route | What it does |
 |---|---|
-| `GET /api/health` | Pipeline status and the settings in effect |
-| `GET /api/ready` | Readiness probe: HTTP 503 until the models are loaded |
-| `POST /api/query` | Grounded answer or abstention for a text question |
-| `POST /api/multimodal/query` | Same, with an image observation as extra retrieval context |
-| `POST /api/tts` | 24 kHz WAV from local Kokoro speech |
-| `GET /api/artifacts/{path}` | Generated clips and evidence artifacts |
+| `GET /api/health` | Shows whether everything loaded, and the active settings |
+| `GET /api/ready` | Returns an error (503) until the models have finished loading |
+| `POST /api/query` | Answers a text question |
+| `POST /api/multimodal/query` | Answers a question with a photo attached |
+| `POST /api/tts` | Reads text aloud and returns a WAV file |
+| `GET /api/artifacts/{path}` | Serves the generated video clips |
 
 </details>
+
+<br>
 
 ---
 
 ## Reproducing the Experiments
 
-The selection experiments run on candidate features computed over the full MedVidQA collection, produced
-on ASU's Sol cluster with the `.sbatch` jobs in `development/evaluation/`. Every script prints its
-options with `--help`.
+The experiments behind the results above live in `development/evaluation/`. The heavy steps ran on ASU's
+**Sol** supercomputer, using the `.sbatch` job files in that folder.
 
-| Step | Script in `development/evaluation/` | Output |
-|---|---|---|
-| 1. Score candidates for every question | `measure_selection.py` (`measure_selection.sbatch`) | per-question candidate features |
-| 2. Fine-tune the MiniLM reranker | `finetune_reranker.py` (`finetune_reranker.sbatch`) | reranker weights |
-| 3. Train and compare selectors | `learn_selector.py` | `source_selector_v2.json` |
-| 4. BM25 baseline | `bm25_baseline.py` | `results/bm25_baseline/` |
-| 5. Ablations | `selector_ablations.py` | `results/selector_ablations/` |
-| 6. Gate threshold, guarantee, calibration | `gate_guarantee.py` | `results/gate_guarantee/` |
-| 7. Paired significance tests | `paired_stats.py` | console report |
+Every script explains its options when you add `--help`, for example:
 
 ```bash
 uv run --no-sync python development/evaluation/gate_guarantee.py --help
 ```
 
-Dataset cleaning and resource recovery scripts are in `development/scripts/`.
+<br>
+
+| Order | What it does | Script in `development/evaluation/` |
+|---|---|---|
+| 1 | Scores every candidate video for every question | `measure_selection.py` |
+| 2 | Fine-tunes the reranker on the training questions | `finetune_reranker.py` |
+| 3 | Trains and compares the selectors | `learn_selector.py` |
+| 4 | Runs the BM25 keyword-search baseline | `bm25_baseline.py` |
+| 5 | Removes one part at a time to see what matters | `selector_ablations.py` |
+| 6 | Picks the confidence cutoff and checks its guarantee | `gate_guarantee.py` |
+| 7 | Tests whether differences are statistically significant | `paired_stats.py` |
+
+<br>
 
 ---
 
@@ -279,40 +418,72 @@ Dataset cleaning and resource recovery scripts are in `development/scripts/`.
 
 ```text
 Medix/
-├── backend/                 # FastAPI service and the evidence pipeline
-│   ├── api/                 #   routes, schemas, token auth, request limits
-│   ├── services/            #   pipeline orchestration and safety filter
-│   ├── video_retrieval/     #   step 2: video search
-│   ├── temporal_localization/  # step 3: moment finding
-│   ├── selection/           #   steps 4-5: learned selector and confidence gate
-│   ├── generation/          #   step 6: structured answers and support checks
-│   ├── evidence/, video_processing/  # evidence bundles and clip cutting
-│   └── adapters/            #   model, transcript, speech and storage providers
-├── frontend/                # Next.js chat app (AI SDK, Auth.js, Drizzle, Postgres)
-├── data/                    # video catalog and supported-video list
-├── MedVidQA/                # source dataset: train / val / test questions
-├── development/
-│   ├── evaluation/          # experiments, Sol jobs, frozen results
-│   ├── figures/             # pipeline figures and their builders
-│   ├── scripts/             # dataset and resource preparation
-│   ├── tests/               # backend tests
-│   └── docs/                # architecture, deployment and research notes
-├── Dockerfile               # backend container image
-├── vercel.json              # Vercel: container API + Next.js frontend
-└── pyproject.toml           # Python dependencies and tool settings (pinned in uv.lock)
+├── backend/                     The Python server (FastAPI)
+│   ├── api/                       web routes, request checks, login tokens
+│   ├── services/                  runs the steps in order, safety check (step 1)
+│   ├── video_retrieval/           video search (step 2)
+│   ├── temporal_localization/     finding the best moment (step 3)
+│   ├── selection/                 video picker and confidence gate (steps 4-5)
+│   ├── generation/                writing and checking the answer (step 6)
+│   ├── evidence/                  collecting the evidence for an answer
+│   ├── video_processing/          cutting clips with FFmpeg
+│   └── adapters/                  connections to models, transcripts and speech
+├── frontend/                    The chat website (Next.js)
+├── data/                        Video list and the files you build in Step 4
+├── MedVidQA/                    The question dataset (train / val / test)
+├── development/                 Everything for research, not needed to run Medix
+│   ├── evaluation/                experiments and their results
+│   ├── figures/                   diagrams and the scripts that draw them
+│   ├── scripts/                   tools to clean the dataset and download videos
+│   ├── tests/                     backend tests
+│   └── docs/                      architecture, deployment and research notes
+├── Dockerfile                   Builds the backend as a container
+├── vercel.json                  Deploys backend and website together on Vercel
+└── pyproject.toml               Python packages and tool settings
 ```
+
+<br>
 
 ---
 
 ## FAQ
 
 <details>
-<summary><b>How do I run the same checks as CI?</b></summary>
+<summary><b>Why did Medix not answer my question?</b></summary>
+
+<br>
+
+Look at `abstention_reason` in the reply. The common reasons are:
+
+- The chosen video's transcript or file is not downloaded yet (see Quick Start, Step 4).
+- No line in the transcript supports an answer.
+- The confidence gate is in `abstain` mode and Medix was unsure.
+- The safety check restricted the question.
+
+</details>
+
+<details>
+<summary><b>Can I run Medix without a Voyager key?</b></summary>
+
+<br>
+
+Not for written answers, because the language model runs on Voyager.
+
+For testing, you can set `answer_model: "extractive"` in `backend/config.yaml`. Medix will then quote
+the most relevant transcript lines directly, without a language model.
+
+</details>
+
+<details>
+<summary><b>How do I run the same checks as the automated tests (CI)?</b></summary>
+
+<br>
 
 ```bash
 uv run --frozen ruff check .
 uv run --frozen ruff format --check .
 uv run --frozen python -m pytest
+
 cd frontend
 corepack pnpm exec biome check .
 corepack pnpm typecheck
@@ -320,55 +491,48 @@ corepack pnpm test:unit
 corepack pnpm build
 ```
 
-CI also runs database migrations against a fresh Postgres, audits dependencies and builds the backend
-image.
 </details>
 
 <details>
-<summary><b>Why does Medix abstain on my question?</b></summary>
+<summary><b>Is the chat reply checked by a doctor?</b></summary>
 
-`abstention_reason` in the reply says why. The usual causes: the chosen video's transcript or file is
-not cached locally, no transcript cue supports an answer, the confidence gate is in `abstain` mode and
-the selector is unsure, or the safety filter restricted the question.
+<br>
+
+No. The checks are automatic: every claim must be supported by the video transcript or by one of the
+short NHS and St John Ambulance guides (bandages, cuts and bleeding, injury warning signs, burns). This
+is not a clinical review.
+
 </details>
 
 <details>
-<summary><b>Can I run it without the Voyager key?</b></summary>
+<summary><b>How do I run the backend on the Sol supercomputer?</b></summary>
 
-Not for written answers: generation and image observations use Voyager. `MEDIX_VISION_PROVIDER=disabled`
-removes the image step. The `extractive` answer model in `backend/config.yaml` is a research baseline
-that quotes the transcript without a language model.
+<br>
+
+1. Submit the job: `sbatch backend/medix_live_backend.sbatch`
+2. Connect the compute node to a port on your computer (for example 5002) with an SSH tunnel.
+3. In `frontend/.env.local`, set `MEDIX_API_URL=http://127.0.0.1:5002` and restart the website.
+
 </details>
 
 <details>
-<summary><b>How does the chat reply differ from the API answer?</b></summary>
+<summary><b>How do I put Medix online?</b></summary>
 
-The API returns the grounded answer from step 6. The web app rewrites it as a chat reply that may also
-use small, dated NHS and St John Ambulance summaries (bandages, cuts and bleeding, injury warning signs,
-thermal burns), then checks every claim's support, scope and completeness, with at most one repair.
-Only video-supported claims get clickable timestamps. This checking is not clinical review.
-</details>
+<br>
 
-<details>
-<summary><b>How do I run the backend on Sol?</b></summary>
-
-Submit `sbatch backend/medix_live_backend.sbatch`, tunnel the compute node to a local port such as 5002,
-and set the frontend's `MEDIX_API_URL=http://127.0.0.1:5002`.
-</details>
-
-<details>
-<summary><b>How is it deployed?</b></summary>
-
-Vercel runs the backend container from the root `Dockerfile` and the Next.js frontend as two services
-(`vercel.json`). Render is supported through `backend/config.render.yaml`. See
+Vercel can run the backend container (from `Dockerfile`) and the website together, using `vercel.json`.
+Render is also supported. The full guide is in
 [development/docs/DEPLOYMENT.md](development/docs/DEPLOYMENT.md).
+
 </details>
+
+<br>
 
 ---
 
 ## Citation
 
-If Medix is useful in your work, please cite the repository:
+If Medix helps your work, please cite this repository:
 
 ```bibtex
 @software{medix2026,
@@ -379,17 +543,22 @@ If Medix is useful in your work, please cite the repository:
 }
 ```
 
----
+<br>
 
 ## Acknowledgements
 
-Medix uses the [MedVidQA](https://github.com/deepaknlp/MedVidQACL) dataset and TREC 2024 MedVidQA
-judgments, the [Vercel Chatbot](https://github.com/vercel/chatbot) template for the frontend
-(Apache 2.0, see `frontend/LICENSE`), [Sentence-Transformers](https://www.sbert.net/) models,
-[Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) for speech, and ASU Research Computing
-(Sol and Voyager). Each keeps its own license.
+Medix builds on:
 
----
+- the [MedVidQA](https://github.com/deepaknlp/MedVidQACL) dataset and the TREC 2024 MedVidQA judgments
+- the [Vercel Chatbot](https://github.com/vercel/chatbot) template for the website (Apache 2.0, see
+  `frontend/LICENSE`)
+- [Sentence-Transformers](https://www.sbert.net/) models for search and reranking
+- [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) for speech
+- ASU Research Computing's Sol and Voyager services
+
+Each keeps its own license.
+
+<br>
 
 ## License
 
