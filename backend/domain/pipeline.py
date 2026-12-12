@@ -39,6 +39,8 @@ class EndToEndPipelineResult:
     evidence: EvidenceBundle | None
     attempts: tuple[CandidateAttempt, ...]
     abstention_reason: str | None
+    # True when the confidence gate is in "warn" mode and the chosen video is below its cutoff.
+    low_confidence: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
