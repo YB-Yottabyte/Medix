@@ -22,9 +22,9 @@ function PureSuggestedActions({ chatId, sendMessage }: SuggestedActionsProps) {
       className="flex w-full flex-wrap justify-center gap-2 pb-1"
       data-testid="suggested-actions"
       style={{
-        msOverflowStyle: "none",
         scrollbarWidth: "none",
         WebkitOverflowScrolling: "touch",
+        msOverflowStyle: "none",
       }}
     >
       {suggestedActions.map((suggestedAction, index) => (
@@ -41,7 +41,7 @@ function PureSuggestedActions({ chatId, sendMessage }: SuggestedActionsProps) {
           }}
         >
           <Suggestion
-            className="h-auto min-h-10 max-w-full whitespace-normal rounded-xl border border-border bg-card px-3 py-2 text-left text-foreground/80 text-xs leading-relaxed transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+            className="h-auto min-h-10 max-w-full whitespace-normal rounded-xl border border-border bg-card px-3 py-2 text-left text-xs leading-relaxed text-foreground/80 transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
             onClick={(suggestion) => {
               window.history.pushState(
                 {},
@@ -49,8 +49,8 @@ function PureSuggestedActions({ chatId, sendMessage }: SuggestedActionsProps) {
                 `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/chat/${chatId}`
               );
               sendMessage({
-                parts: [{ text: suggestion, type: "text" }],
                 role: "user",
+                parts: [{ type: "text", text: suggestion }],
               });
             }}
             suggestion={suggestedAction}

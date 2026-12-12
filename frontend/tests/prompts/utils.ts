@@ -1,8 +1,8 @@
 import type { LanguageModelV3StreamPart } from "@ai-sdk/provider";
 
 const mockUsage = {
-  inputTokens: { cacheRead: 0, cacheWrite: 0, noCache: 10, total: 10 },
-  outputTokens: { reasoning: 0, text: 20, total: 20 },
+  inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+  outputTokens: { total: 20, text: 20, reasoning: 0 },
 };
 
 export function getResponseChunksByPrompt(
@@ -13,19 +13,19 @@ export function getResponseChunksByPrompt(
 
   if (includeReasoning) {
     chunks.push(
-      { id: "r1", type: "reasoning-start" },
-      { delta: "Let me think about this.", id: "r1", type: "reasoning-delta" },
-      { id: "r1", type: "reasoning-end" }
+      { type: "reasoning-start", id: "r1" },
+      { type: "reasoning-delta", id: "r1", delta: "Let me think about this." },
+      { type: "reasoning-end", id: "r1" }
     );
   }
 
   chunks.push(
-    { id: "t1", type: "text-start" },
-    { delta: "Hello, world!", id: "t1", type: "text-delta" },
-    { id: "t1", type: "text-end" },
+    { type: "text-start", id: "t1" },
+    { type: "text-delta", id: "t1", delta: "Hello, world!" },
+    { type: "text-end", id: "t1" },
     {
-      finishReason: { raw: "stop", unified: "stop" },
       type: "finish",
+      finishReason: { unified: "stop", raw: "stop" },
       usage: mockUsage,
     }
   );

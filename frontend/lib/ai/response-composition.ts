@@ -30,8 +30,8 @@ export function planResponse(
       ? "steps"
       : "paragraphs";
   const presentation = {
-    compactPractical: initialAnswer && !explicitSteps,
     layout,
+    compactPractical: initialAnswer && !explicitSteps,
   };
   const needsNextAction =
     /\b(?:what if|doesn.t|does not|hasn.t|has not|still|worse|next|now what)\b/i.test(
@@ -43,21 +43,21 @@ export function planResponse(
       question
     )
   ) {
-    return { ...presentation, maxClaims: 2, maxSentences: 4, maxWords: 65 };
+    return { ...presentation, maxClaims: 2, maxWords: 65, maxSentences: 4 };
   }
   const detailed = /\b(?:in detail|detailed|thorough|comprehensive)\b/i.test(
     question
   );
   if (!initialAnswer && !detailed && intent === "rationale") {
-    return { ...presentation, maxClaims: 3, maxSentences: 7, maxWords: 140 };
+    return { ...presentation, maxClaims: 3, maxWords: 140, maxSentences: 7 };
   }
   if (!initialAnswer && !detailed && needsNextAction) {
     return {
       ...presentation,
-      maxClaims: 5,
-      maxSentences: 10,
-      maxWords: 180,
       needsNextAction,
+      maxClaims: 5,
+      maxWords: 180,
+      maxSentences: 10,
     };
   }
   if (
@@ -75,14 +75,14 @@ export function planResponse(
           : undefined;
     return {
       ...presentation,
-      maxClaims: 8,
-      maxSentences: 14,
-      maxWords: 280,
       needsNextAction,
+      maxClaims: 8,
+      maxWords: 280,
+      maxSentences: 14,
       ...(focus ? { focus } : {}),
     };
   }
-  return { ...presentation, maxClaims: 3, maxSentences: 7, maxWords: 120 };
+  return { ...presentation, maxClaims: 3, maxWords: 120, maxSentences: 7 };
 }
 
 export function referenceContext(sources: MedicalReference[]) {
@@ -409,7 +409,7 @@ export function splitEvidenceCandidates(
     // and combined references repeats the same sentence and bloats the review without adding evidence.
     return [video, reference]
       .filter((ids) => ids.length)
-      .map((cueIds) => ({ cueIds, draftIndex, text: claim.text }));
+      .map((cueIds) => ({ text: claim.text, cueIds, draftIndex }));
   });
 }
 
@@ -429,9 +429,9 @@ export function selectClaimEvidence(
     const video = claim.cueIds.filter((id) => !referenceIds.has(id));
     const preferred = preferVideo ? video : reference;
     return {
-      cueIds: preferred.length ? preferred : preferVideo ? reference : video,
-      draftIndex,
       text: claim.text,
+      draftIndex,
+      cueIds: preferred.length ? preferred : preferVideo ? reference : video,
     };
   });
 }
@@ -450,17 +450,17 @@ export function explicitCriticalDetails(
         /\b(one|two|three|four|five|six|seven|eight|nine|ten|twenty)\b/g,
         (word) =>
           ({
-            eight: "8",
-            five: "5",
-            four: "4",
-            nine: "9",
             one: "1",
-            seven: "7",
-            six: "6",
-            ten: "10",
-            three: "3",
-            twenty: "20",
             two: "2",
+            three: "3",
+            four: "4",
+            five: "5",
+            six: "6",
+            seven: "7",
+            eight: "8",
+            nine: "9",
+            ten: "10",
+            twenty: "20",
           })[word] ?? word
       )
       .replace(/releasing|released/g, "release")

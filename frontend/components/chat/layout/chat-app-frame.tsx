@@ -1,13 +1,20 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
-import { Suspense } from "react";
 import { Toaster } from "sonner";
-import { AppSidebar } from "@/components/chat/app-sidebar";
-import { ChatShell } from "@/components/chat/shell";
-import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
-import { ActiveChatProvider } from "@/hooks/use-active-chat";
 import type { AppUser } from "@/lib/auth/types";
+
+// Keep the conversation, editors, and message renderers out of the landing bundle.
+const ConversationFrame = dynamic(
+  () =>
+    import("./conversation-frame").then((module) => module.ConversationFrame),
+  {
+    loading: () => (
+      <div aria-busy="true" className="flex h-dvh bg-background" />
+    ),
+  }
+);
 
 type ChatAppFrameProps = {
   children: React.ReactNode;
@@ -40,24 +47,8 @@ export function ChatAppFrame({
   }
 
   return (
-    <SidebarProvider defaultOpen={defaultSidebarOpen}>
-      <AppSidebar user={user} />
-      <SidebarInset>
-        <Toaster
-          position="top-center"
-          theme="system"
-          toastOptions={{
-            className:
-              "!bg-card !text-foreground !border-border/50 !shadow-[var(--shadow-float)]",
-          }}
-        />
-        <Suspense fallback={<div className="flex h-dvh" />}>
-          <ActiveChatProvider>
-            <ChatShell />
-          </ActiveChatProvider>
-        </Suspense>
-        {children}
-      </SidebarInset>
-    </SidebarProvider>
+    <ConversationFrame defaultSidebarOpen={defaultSidebarOpen} user={user}>
+      {children}
+    </ConversationFrame>
   );
 }

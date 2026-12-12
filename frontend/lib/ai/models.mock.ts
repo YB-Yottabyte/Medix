@@ -2,13 +2,13 @@ import type { LanguageModel } from "ai";
 
 const mockResponses: Record<string, string> = {
   default: "This is a mock response for testing.",
-  greeting: "Hello! How can I help you today?",
   weather: "The weather in San Francisco is sunny and 72°F.",
+  greeting: "Hello! How can I help you today?",
 };
 
 const mockUsage = {
-  inputTokens: { cacheRead: 0, cacheWrite: 0, noCache: 10, total: 10 },
-  outputTokens: { reasoning: 0, text: 20, total: 20 },
+  inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+  outputTokens: { total: 20, text: 20, reasoning: 0 },
 };
 
 function getResponseForPrompt(prompt: unknown): string {
@@ -28,13 +28,17 @@ function getResponseForPrompt(prompt: unknown): string {
   return mockResponses.default;
 }
 
-const createMockModel = (): LanguageModel =>
-  ({
+const createMockModel = (): LanguageModel => {
+  return {
+    specificationVersion: "v3",
+    provider: "mock",
+    modelId: "mock-model",
     defaultObjectGenerationMode: "tool",
+    supportedUrls: {},
     doGenerate: async ({ prompt }: { prompt: unknown }) => ({
-      content: [{ text: getResponseForPrompt(prompt), type: "text" }],
       finishReason: "stop",
       usage: mockUsage,
+      content: [{ type: "text", text: getResponseForPrompt(prompt) }],
       warnings: [],
     }),
     doStream: ({ prompt }: { prompt: unknown }) => {
@@ -44,21 +48,21 @@ const createMockModel = (): LanguageModel =>
       return {
         stream: new ReadableStream({
           async start(controller) {
-            controller.enqueue({ id: "t1", type: "text-start" });
+            controller.enqueue({ type: "text-start", id: "t1" });
             for (const word of words) {
               controller.enqueue({
-                delta: `${word} `,
-                id: "t1",
                 type: "text-delta",
+                id: "t1",
+                delta: `${word} `,
               });
               await new Promise((resolve) => {
                 setTimeout(resolve, 10);
               });
             }
-            controller.enqueue({ id: "t1", type: "text-end" });
+            controller.enqueue({ type: "text-end", id: "t1" });
             controller.enqueue({
-              finishReason: "stop",
               type: "finish",
+              finishReason: "stop",
               usage: mockUsage,
             });
             controller.close();
@@ -66,56 +70,54 @@ const createMockModel = (): LanguageModel =>
         }),
       };
     },
-    modelId: "mock-model",
-    provider: "mock",
-    specificationVersion: "v3",
-    supportedUrls: {},
-  }) as unknown as LanguageModel;
+  } as unknown as LanguageModel;
+};
 
-const createMockTitleModel = (): LanguageModel =>
-  ({
+const createMockTitleModel = (): LanguageModel => {
+  return {
+    specificationVersion: "v3",
+    provider: "mock",
+    modelId: "mock-title-model",
     defaultObjectGenerationMode: "tool",
+    supportedUrls: {},
     doGenerate: async () => ({
-      content: [{ text: "Test Conversation", type: "text" }],
       finishReason: "stop",
       usage: {
-        inputTokens: { cacheRead: 0, cacheWrite: 0, noCache: 5, total: 5 },
-        outputTokens: { reasoning: 0, text: 5, total: 5 },
+        inputTokens: { total: 5, noCache: 5, cacheRead: 0, cacheWrite: 0 },
+        outputTokens: { total: 5, text: 5, reasoning: 0 },
       },
+      content: [{ type: "text", text: "Test Conversation" }],
       warnings: [],
     }),
     doStream: () => ({
       stream: new ReadableStream({
         start(controller) {
-          controller.enqueue({ id: "t1", type: "text-start" });
+          controller.enqueue({ type: "text-start", id: "t1" });
           controller.enqueue({
-            delta: "Test Conversation",
-            id: "t1",
             type: "text-delta",
+            id: "t1",
+            delta: "Test Conversation",
           });
-          controller.enqueue({ id: "t1", type: "text-end" });
+          controller.enqueue({ type: "text-end", id: "t1" });
           controller.enqueue({
-            finishReason: "stop",
             type: "finish",
+            finishReason: "stop",
             usage: {
               inputTokens: {
+                total: 5,
+                noCache: 5,
                 cacheRead: 0,
                 cacheWrite: 0,
-                noCache: 5,
-                total: 5,
               },
-              outputTokens: { reasoning: 0, text: 5, total: 5 },
+              outputTokens: { total: 5, text: 5, reasoning: 0 },
             },
           });
           controller.close();
         },
       }),
     }),
-    modelId: "mock-title-model",
-    provider: "mock",
-    specificationVersion: "v3",
-    supportedUrls: {},
-  }) as unknown as LanguageModel;
+  } as unknown as LanguageModel;
+};
 
 export const chatModel = createMockModel();
 export const titleModel = createMockTitleModel();

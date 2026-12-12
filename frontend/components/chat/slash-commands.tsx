@@ -22,46 +22,46 @@ export type SlashCommand = {
 
 export const slashCommands: SlashCommand[] = [
   {
-    action: "new",
+    name: "new",
     description: "Start a new chat",
     icon: <PenSquareIcon className="size-3.5" />,
-    name: "new",
+    action: "new",
   },
   {
-    action: "clear",
+    name: "clear",
     description: "Clear current chat",
     icon: <Trash2Icon className="size-3.5" />,
-    name: "clear",
+    action: "clear",
   },
   {
-    action: "rename",
+    name: "rename",
     description: "Rename current chat",
     icon: <PenLineIcon className="size-3.5" />,
-    name: "rename",
+    action: "rename",
   },
   {
-    action: "model",
+    name: "model",
     description: "Change the AI model",
     icon: <ListIcon className="size-3.5" />,
-    name: "model",
+    action: "model",
   },
   {
-    action: "theme",
+    name: "theme",
     description: "Toggle dark/light mode",
     icon: <PaletteIcon className="size-3.5" />,
-    name: "theme",
+    action: "theme",
   },
   {
-    action: "delete",
+    name: "delete",
     description: "Delete current chat",
     icon: <XIcon className="size-3.5" />,
-    name: "delete",
+    action: "delete",
   },
   {
-    action: "purge",
+    name: "purge",
     description: "Delete all chats",
     icon: <BombIcon className="size-3.5" />,
-    name: "purge",
+    action: "purge",
   },
 ];
 
@@ -96,13 +96,13 @@ export function SlashCommandMenu({
 
   return (
     <div
-      className="absolute right-0 bottom-full left-0 z-50 mb-2 overflow-hidden rounded-xl border border-border/50 bg-card/95 shadow-[var(--shadow-float)] backdrop-blur-xl"
+      className="absolute bottom-full left-0 right-0 z-50 mb-2 overflow-hidden rounded-xl border border-border/50 bg-card/95 shadow-[var(--shadow-float)] backdrop-blur-xl"
       ref={menuRef}
     >
-      <div className="px-4 py-2.5 font-medium text-[10px] text-muted-foreground/40 uppercase tracking-wider">
+      <div className="px-4 py-2.5 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/40">
         Commands
       </div>
-      <div className="no-scrollbar max-h-64 overflow-y-auto pb-1">
+      <div className="max-h-64 overflow-y-auto pb-1 no-scrollbar">
         {filtered.map((cmd, index) => (
           <button
             className={cn(

@@ -55,7 +55,7 @@ export function EvidenceProvenance({
         <ul className="mt-2 space-y-1.5 border-border/60 border-l-2 pl-3">
           {cues.map((cue) => (
             <li
-              className="text-[12px] text-muted-foreground leading-5"
+              className="text-[12px] leading-5 text-muted-foreground"
               key={`${cue.startSeconds}-${cue.text.slice(0, 24)}`}
             >
               <button

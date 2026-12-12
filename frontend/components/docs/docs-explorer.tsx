@@ -167,7 +167,7 @@ export function DocsExplorer() {
     setActive(id);
     setSearch("");
     window.history.pushState(null, "", `#${id}`);
-    window.scrollTo({ behavior: "instant", top: 0 });
+    window.scrollTo({ top: 0, behavior: "instant" });
   };
   useEffect(() => {
     const sync = () => {

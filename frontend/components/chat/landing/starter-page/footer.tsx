@@ -14,7 +14,7 @@ export function StarterPageFooter() {
       id="footer"
     >
       <FooterMascot />
-      <div className="relative z-20 border-border border-t bg-background">
+      <div className="relative z-20 border-t border-border bg-background">
         <div className="mx-auto grid max-w-[72rem] gap-10 px-6 py-14 sm:px-8 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] md:py-16">
           <div>
             <Link
@@ -24,7 +24,7 @@ export function StarterPageFooter() {
             >
               <MedixBrand className="text-[25px]" />
             </Link>
-            <p className="mt-4 max-w-xs text-muted-foreground text-sm leading-6">
+            <p className="mt-4 max-w-xs text-sm leading-6 text-muted-foreground">
               Medical questions, grounded in video evidence.
             </p>
           </div>
@@ -33,7 +33,7 @@ export function StarterPageFooter() {
             className="grid grid-cols-2 gap-8"
           >
             <div>
-              <h2 className="mb-2 font-medium text-foreground text-xs">
+              <h2 className="mb-2 text-xs font-medium text-foreground">
                 Explore Medix
               </h2>
               <ul>
@@ -50,7 +50,7 @@ export function StarterPageFooter() {
               </ul>
             </div>
             <div>
-              <h2 className="mb-2 font-medium text-foreground text-xs">
+              <h2 className="mb-2 text-xs font-medium text-foreground">
                 Project
               </h2>
               <ul>
@@ -75,8 +75,8 @@ export function StarterPageFooter() {
             </div>
           </nav>
         </div>
-        <div className="border-border border-t">
-          <div className="mx-auto flex max-w-[72rem] flex-col gap-2 px-6 py-6 text-muted-foreground text-xs leading-5 sm:flex-row sm:justify-between sm:px-8">
+        <div className="border-t border-border">
+          <div className="mx-auto flex max-w-[72rem] flex-col gap-2 px-6 py-6 text-xs leading-5 text-muted-foreground sm:flex-row sm:justify-between sm:px-8">
             <span>© 2026 Medix</span>
             <p>
               Research software. Not a substitute for professional medical care.

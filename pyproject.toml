@@ -109,7 +109,12 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "development/tests/*" = ["ARG", "S106"]  # injected ASGI fakes and non-secret test tokens
-"development/evaluation/*" = ["T201"]  # CLI analysis reports
+"development/evaluation/*" = [
+    "T201", "C408", "RUF001", "RUF005", "RUF007", "S310", "S311", "S603", "S607", "E402", "E731",
+    "E741", "TRY301", "TC003", "B007", "C416", "ARG001",
+]  # research scripts: CLI reports, plotting and Sol job helpers
+"development/count.py" = ["T201", "S603", "S607"]  # one-off counting script
+"development/figures/*" = ["T201"]  # figure builders report the file they wrote
 "development/thesis/*" = ["T201"]  # reproducible analysis output
 "development/scripts/*" = ["T20", "S"]          # scripts may print and read files
 "app.py" = ["S104"]                 # Uvicorn bind 0.0.0.0 is intentional for dev

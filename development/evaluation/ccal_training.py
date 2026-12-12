@@ -306,7 +306,7 @@ class CCALTrainer:
             chain(self.span_model.parameters(), self.question_model.parameters()),
             lr=self.learning_rate,
         )
-        random_generator = random.Random(self.seed)  # noqa: S311 - experiment shuffling
+        random_generator = random.Random(self.seed)
         total_losses = []
         span_losses = []
         cycle_losses = []

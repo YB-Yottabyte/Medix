@@ -3,6 +3,7 @@ node_modules
 .pnp.js
 coverage
 .next/
+.next-local/
 out/
 build
 .DS_Store

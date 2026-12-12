@@ -20,25 +20,25 @@ export function ResponseTimingDetails({ timing }: { timing: ResponseTiming }) {
       <dl className="space-y-2.5 text-xs">
         <div className="flex items-baseline justify-between gap-4">
           <dt className="text-muted-foreground">Server processing</dt>
-          <dd className="shrink-0 font-medium text-foreground tabular-nums">
+          <dd className="shrink-0 font-medium tabular-nums text-foreground">
             {formatTiming(timing.totalMs)}
           </dd>
         </div>
         <div className="flex items-baseline justify-between gap-4">
           <dt className="text-muted-foreground">First answer text</dt>
-          <dd className="shrink-0 text-foreground tabular-nums">
+          <dd className="shrink-0 tabular-nums text-foreground">
             {timing.firstAnswerMs === null
               ? "Not recorded"
               : formatTiming(timing.firstAnswerMs)}
           </dd>
         </div>
       </dl>
-      <p className="text-[11px] text-muted-foreground leading-relaxed">
+      <p className="text-[11px] leading-relaxed text-muted-foreground">
         Server timings only. Upload, delivery to your browser and display time
         are excluded.
       </p>
-      <details className="group/breakdown border-border/60 border-t pt-3">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-muted-foreground text-xs transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
+      <details className="group/breakdown border-t border-border/60 pt-3">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-xs text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
           Component breakdown
           <ChevronDown
             aria-hidden="true"
@@ -75,7 +75,7 @@ export function ResponseTimingDetails({ timing }: { timing: ResponseTiming }) {
                           </span>
                         )}
                       </dt>
-                      <dd className="shrink-0 whitespace-nowrap text-foreground tabular-nums">
+                      <dd className="shrink-0 whitespace-nowrap tabular-nums text-foreground">
                         {formatTiming(stage.durationMs)}
                       </dd>
                     </div>
@@ -113,7 +113,7 @@ export function ResponseTimingPanel({ timing }: { timing: ResponseTiming }) {
       <PopoverTrigger asChild>
         <button
           aria-label={`Response timing: ${formatTiming(timing.totalMs)}. Show response details`}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[11px] text-muted-foreground/70 tabular-nums transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2 text-[11px] tabular-nums text-muted-foreground/70 transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40"
           data-testid="response-timing"
           title="Response details"
           type="button"
@@ -134,7 +134,7 @@ export function ResponseTimingPanel({ timing }: { timing: ResponseTiming }) {
         sideOffset={8}
       >
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h3 className="font-medium text-[13px] text-foreground">
+          <h3 className="text-[13px] font-medium text-foreground">
             Response details
           </h3>
           <button

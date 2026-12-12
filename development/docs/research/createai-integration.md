@@ -71,10 +71,15 @@ call if a hosted answer generator is configured and evidence is available):
 import base64
 from pathlib import Path
 import requests
-response = requests.post('http://127.0.0.1:5001/api/multimodal/query', json={
-    'query': 'How should I wrap this bandage?',
-    'image_base64': base64.b64encode(Path('sample.jpg').read_bytes()).decode(),
-}, timeout=180)
+
+response = requests.post(
+    "http://127.0.0.1:5001/api/multimodal/query",
+    json={
+        "query": "How should I wrap this bandage?",
+        "image_base64": base64.b64encode(Path("sample.jpg").read_bytes()).decode(),
+    },
+    timeout=180,
+)
 print(response.status_code)
 print(response.json())
 ```

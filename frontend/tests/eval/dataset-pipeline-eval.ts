@@ -48,7 +48,7 @@ async function main() {
     cacheIndex < 0
       ? null
       : JSON.parse(readFileSync(process.argv[cacheIndex + 1], "utf8"));
-  const results: Record<string, unknown>[] = [];
+  const results = [];
   const idsIndex = process.argv.indexOf("--ids");
   const ids =
     idsIndex < 0 ? null : new Set(process.argv[idsIndex + 1].split(","));
@@ -71,41 +71,41 @@ async function main() {
           cached ??
           toProcedureToolOutput(
             await fetchMedixJson<ProcedureResponse>("/api/query", {
-              body: JSON.stringify({ query: c.question }),
-              headers: { "Content-Type": "application/json" },
               method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ query: c.question }),
             }),
             c.question
           );
         const answer = await measureAsync("response.composition", () =>
           generateVerifiedFollowUp({
-            activeEvidence: source,
-            initialAnswer: true,
             model,
             question: c.question,
+            activeEvidence: source,
             recentConversation: "",
+            initialAnswer: true,
           })
         );
         const displayed = toVerifiedProcedureOutput(source, answer);
         results.push({
           ...c,
-          answer: answer.answer,
-          intent: questionIntent(c.question),
-          medicalSources: answer.medicalSources,
-          moments: displayed.citations,
           request_id: t.request_id,
+          intent: questionIntent(c.question),
+          answer: answer.answer,
+          verified: answer.verified,
+          sufficiency: answer.evidenceSufficiency,
+          video: displayed.videoId,
+          moments: displayed.citations,
+          medicalSources: answer.medicalSources,
+          wall_ms: performance.now() - start,
           review: {
             addresses_requested_intent: null,
             causal_support_if_why: null,
-            citation_faithfulness: null,
             clinical_accuracy: null,
+            citation_faithfulness: null,
             notes:
               "Human review required; verified is the pipeline decision, not independent clinical accuracy.",
           },
-          sufficiency: answer.evidenceSufficiency,
-          verified: answer.verified,
-          video: displayed.videoId,
-          wall_ms: performance.now() - start,
         });
       });
     } catch {
@@ -122,9 +122,9 @@ async function main() {
     console.log(
       JSON.stringify({
         case_id: c.id,
-        elapsed_ms: performance.now() - start,
-        request_id: t.request_id,
         status,
+        request_id: t.request_id,
+        elapsed_ms: performance.now() - start,
       })
     );
   }
@@ -135,10 +135,10 @@ async function main() {
       {
         method:
           "Dataset-question response evaluation; data-derived questions only, no gold video/time in inference. Server composition benchmark, not browser/DB/stream transport measurement. No baseline or clinical accuracy claimed.",
-        results,
         scope: cached
           ? "Actual model composition using a saved retrieval response; retrieval, routing, DB and browser NOT measured."
           : "Actual backend HTTP retrieval plus model composition; routing, DB and browser NOT measured.",
+        results,
       },
       null,
       2

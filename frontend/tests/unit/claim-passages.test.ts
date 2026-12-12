@@ -19,7 +19,7 @@ const references = new Map(
 
 test("claim passage addresses cannot borrow an unrelated fact from the same reference", () => {
   const text = resolveClaimPassages(
-    [{ sentence: 1, sourceId: "K005" }],
+    [{ sourceId: "K005", sentence: 1 }],
     ["K005"],
     references
   )!;
@@ -27,7 +27,7 @@ test("claim passage addresses cannot borrow an unrelated fact from the same refe
   assert.doesNotMatch(text, /difficulty moving|misshapen/);
   assert.equal(
     resolveClaimPassages(
-      [{ sentence: 999, sourceId: "K005" }],
+      [{ sourceId: "K005", sentence: 999 }],
       ["K005"],
       references
     ),
@@ -35,7 +35,7 @@ test("claim passage addresses cannot borrow an unrelated fact from the same refe
   );
   assert.equal(
     resolveClaimPassages(
-      [{ sentence: 1, sourceId: "K005" }],
+      [{ sourceId: "K005", sentence: 1 }],
       ["K001"],
       references
     ),
@@ -49,7 +49,7 @@ test("claim passage addresses cannot borrow an unrelated fact from the same refe
 });
 test("condition antecedents are retained in sentence-level support", () => {
   const text = resolveClaimPassages(
-    [{ sentence: 3, sourceId: "K001" }],
+    [{ sourceId: "K001", sentence: 3 }],
     ["K001"],
     references
   )!;
@@ -90,22 +90,22 @@ test("urgency cannot be promoted, softened, or borrowed from another selected se
 });
 test("verifier review fields reject invalid scores and unproposed source addresses", () => {
   const base = {
+    verdict: "accept",
     claims: [
       {
         claimIndex: 0,
-        cueIds: ["K005"],
-        passages: [{ sentence: 1, sourceId: "K005" }],
         support: "full",
+        cueIds: ["K005"],
+        passages: [{ sourceId: "K005", sentence: 1 }],
       },
     ],
-    verdict: "accept",
   };
   assert(parseClaimVerification(JSON.stringify(base), ["K005"]));
   assert.equal(
     parseClaimVerification(
       JSON.stringify({
         ...base,
-        presentation: { feedback: "", needsRewrite: true, score: 6 },
+        presentation: { score: 6, needsRewrite: true, feedback: "" },
       }),
       ["K005"]
     ),
@@ -116,7 +116,7 @@ test("verifier review fields reject invalid scores and unproposed source address
       JSON.stringify({
         ...base,
         claims: [
-          { ...base.claims[0], passages: [{ sentence: 1, sourceId: "K001" }] },
+          { ...base.claims[0], passages: [{ sourceId: "K001", sentence: 1 }] },
         ],
       }),
       ["K001", "K005"]
@@ -127,7 +127,7 @@ test("verifier review fields reject invalid scores and unproposed source address
 
 test("a sentence-specific citation cannot support bleeding absent from that passage", () => {
   const support = resolveClaimPassages(
-    [{ sentence: 2, sourceId: "K005" }],
+    [{ sourceId: "K005", sentence: 2 }],
     ["K005"],
     references
   )!;
@@ -147,8 +147,8 @@ test("a sentence-specific citation cannot support bleeding absent from that pass
 
 test("citation alternatives do not duplicate a statement in the reviewer input", () => {
   const claims = [
-    { cueIds: ["T001", "K001", "K002"], text: "A supported action" },
-    { cueIds: ["T002"], text: "A video-only detail" },
+    { text: "A supported action", cueIds: ["T001", "K001", "K002"] },
+    { text: "A video-only detail", cueIds: ["T002"] },
   ];
   const references = new Set(["K001", "K002"]);
   const care = selectClaimEvidence(claims, references, "What should I do?");
@@ -176,7 +176,7 @@ test("reference applicability retains core circulation safety without importing 
   assert.match(injury.summary, /numbness.*emergency/);
   assert.doesNotMatch(injury.summary, /misshapen|difficulty moving|swelling/);
   const addressed = resolveClaimPassages(
-    [{ sentence: 1, sourceId: "K005" }],
+    [{ sourceId: "K005", sentence: 1 }],
     ["K005"],
     new Map(scoped.map((s) => [s.id, s]))
   );
@@ -201,15 +201,15 @@ test("applicability metadata works for other sources and preserves conditional a
     "../../lib/ai/medical-knowledge"
   );
   const custom = {
-    checkedAt: "2026-10-21",
     id: "K900",
-    passageApplicability: { 1: /other/i, 3: /other/i },
+    title: "Test",
+    url: "https://example.org",
+    checkedAt: "2026-10-21",
     scope: "Test",
+    topics: /check/i,
     summary:
       "Observe the result. If not normal, seek advice. Other-topic advice.",
-    title: "Test",
-    topics: /check/i,
-    url: "https://example.org",
+    passageApplicability: { 1: /other/i, 3: /other/i },
   };
   const result = scopeMedicalReferences([custom], "Check the result");
   assert.equal(

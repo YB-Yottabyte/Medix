@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import json
-from dataclasses import dataclass, field
+from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import dataclass, field, replace
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -49,8 +51,31 @@ class EvidenceExtractionRequest:
             raise ValueError("evidence extraction requires a valid interval")
 
 
+CLIP_MODES = ("inline", "overlap")
+
+
+@dataclass(frozen=True, eq=False)
+class PendingClip:
+    """A clip whose encoding runs in the background; resolved by `finalize`.
+
+    `artifact_path` is the deterministic store path, so answers can reference it
+    before encoding finishes. Answer text never depends on the clip.
+    """
+
+    start_seconds: float
+    end_seconds: float
+    artifact_path: str
+    future: Future = field(repr=False)
+
+
 class EvidenceExtractor:
-    """Create bundles using only a model-predicted temporal interval."""
+    """Create bundles using only a model-predicted temporal interval.
+
+    clip_mode="inline" encodes the MP4 clip before returning (original behaviour).
+    clip_mode="overlap" runs the same preflight checks inline, then encodes in a
+    background thread so the encode overlaps answer generation; callers must call
+    `finalize` before using the bundle's clip or returning a response.
+    """
 
     def __init__(
         self,
@@ -60,21 +85,30 @@ class EvidenceExtractor:
         clip_extractor: ClipExtractor,
         store: EvidenceArtifactStore,
         frames_per_bundle: int = 3,
+        clip_mode: str = "inline",
     ):
         if frames_per_bundle < 1:
             raise ValueError("frames_per_bundle must be positive")
+        if clip_mode not in CLIP_MODES:
+            raise ValueError(f"clip_mode must be one of {', '.join(CLIP_MODES)}")
         self.transcript_repository = transcript_repository
         self.frame_extractor = frame_extractor
         self.clip_extractor = clip_extractor
         self.store = store
         self.frames_per_bundle = frames_per_bundle
+        self.clip_mode = clip_mode
+        self._clip_pool = (
+            ThreadPoolExecutor(max_workers=1, thread_name_prefix="medix-clip")
+            if clip_mode == "overlap"
+            else None
+        )
 
     @timed("evidence.extract")
     def extract(self, request: EvidenceExtractionRequest) -> EvidenceBundle:
         try:
             transcript = self._transcript(request)
             frames = self._frames(request)
-            clip = self._clip(request)
+            clip = self._clip(request) if self._clip_pool is None else self._start_clip(request)
         except (TranscriptUnavailableError, VideoUnavailableError) as exc:
             raise EvidenceUnavailableError(str(exc)) from exc
 
@@ -96,8 +130,40 @@ class EvidenceExtractor:
                 "artifact_schema_version": 1,
             },
         )
-        self.store.write_manifest(bundle.bundle_id, bundle.as_dict())
+        if not isinstance(clip, PendingClip):
+            self.store.write_manifest(bundle.bundle_id, bundle.as_dict())
         return bundle
+
+    @timed("evidence.clip_start")
+    def _start_clip(self, request: EvidenceExtractionRequest) -> PendingClip:
+        preflight = getattr(self.clip_extractor, "preflight", None)
+        if preflight is not None:
+            preflight(request.video_id, request.start_seconds, request.end_seconds)
+        path = self.store.clip_path(request.video_id, request.start_seconds, request.end_seconds)
+        # Copy the request context so the background encode keeps reporting its spans
+        # to this request's trace; they overlap the generation spans by design.
+        context = contextvars.copy_context()
+        future = self._clip_pool.submit(context.run, self._clip, request)
+        return PendingClip(
+            start_seconds=request.start_seconds,
+            end_seconds=request.end_seconds,
+            artifact_path=self.store.relative_path(path),
+            future=future,
+        )
+
+    @timed("evidence.clip_wait")
+    def finalize(self, bundle: EvidenceBundle) -> EvidenceBundle:
+        """Wait for an overlapped clip, persist the manifest and return a complete bundle."""
+        clip = bundle.clip
+        if not isinstance(clip, PendingClip):
+            return bundle
+        try:
+            resolved = clip.future.result()
+        except (TranscriptUnavailableError, VideoUnavailableError) as exc:
+            raise EvidenceUnavailableError(str(exc)) from exc
+        final = replace(bundle, clip=resolved)
+        self.store.write_manifest(final.bundle_id, final.as_dict())
+        return final
 
     @timed("evidence.transcript")
     def _transcript(

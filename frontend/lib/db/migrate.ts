@@ -9,7 +9,8 @@ config({
 
 const runMigrate = async () => {
   if (!process.env.POSTGRES_URL) {
-    throw new Error("POSTGRES_URL is required to run migrations");
+    console.log("POSTGRES_URL not defined, skipping migrations");
+    process.exit(0);
   }
 
   const connection = postgres(process.env.POSTGRES_URL, { max: 1 });
@@ -18,11 +19,7 @@ const runMigrate = async () => {
   console.log("Running migrations...");
 
   const start = Date.now();
-  try {
-    await migrate(db, { migrationsFolder: "./lib/db/migrations" });
-  } finally {
-    await connection.end();
-  }
+  await migrate(db, { migrationsFolder: "./lib/db/migrations" });
   const end = Date.now();
 
   console.log("Migrations completed in", end - start, "ms");

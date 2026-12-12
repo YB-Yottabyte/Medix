@@ -98,23 +98,23 @@ async function writeProgressiveAnswer(
   return measureAsync("response.progressive_delivery", async () => {
     const textId = generateUUID();
     const words = answer.match(/\S+\s*/g) ?? [answer];
-    writer.write({ id: textId, type: "text-start" });
+    writer.write({ type: "text-start", id: textId });
     for (let index = 0; index < words.length; index += 4) {
       writer.write({
-        delta: words.slice(index, index + 4).join(""),
-        id: textId,
         type: "text-delta",
+        id: textId,
+        delta: words.slice(index, index + 4).join(""),
       });
       await new Promise((resolve) => setTimeout(resolve, 18));
     }
-    writer.write({ id: textId, type: "text-end" });
+    writer.write({ type: "text-end", id: textId });
   });
 }
 
 function getStreamContext() {
   try {
     return createResumableStreamContext({ waitUntil: after });
-  } catch {
+  } catch (_) {
     return null;
   }
 }
@@ -133,7 +133,7 @@ async function handlePost(request: Request) {
     requestBody = measureSync("chat.message_validation", () =>
       postRequestBodySchema.parse(json)
     );
-  } catch {
+  } catch (_) {
     return new ChatbotError("bad_request:api").toResponse();
   }
 
@@ -160,8 +160,8 @@ async function handlePost(request: Request) {
     if (isProductionEnvironment) {
       const userType: UserType = session.user.type;
       const messageCount = await getMessageCountByUserId({
-        differenceInHours: 1,
         id: session.user.id,
+        differenceInHours: 1,
       });
 
       if (messageCount > entitlementsByUserType[userType].maxMessagesPerHour) {
@@ -188,8 +188,8 @@ async function handlePost(request: Request) {
       await measureAsync("chat.create", () =>
         saveChat({
           id,
-          title: "New chat",
           userId: session.user.id,
+          title: "New chat",
           visibility: selectedVisibilityType,
         })
       );
@@ -243,12 +243,12 @@ async function handlePost(request: Request) {
         saveMessages({
           messages: [
             {
-              attachments: [],
               chatId: id,
-              createdAt: new Date(),
               id: message.id,
-              parts: message.parts,
               role: "user",
+              parts: message.parts,
+              attachments: [],
+              createdAt: new Date(),
             },
           ],
         })
@@ -303,20 +303,20 @@ async function handlePost(request: Request) {
       : smallTalk
         ? "general"
         : await planMedixTurn({
-            hasImage: Boolean(imageBase64),
-            model: languageModel(),
             question: latestQuestion,
             recentConversation:
               buildConversationContext(history).recentTranscript,
+            model: languageModel(),
+            hasImage: Boolean(imageBase64),
           });
     const needsEvidence = turnIntent === "evidence";
     const generalChat = !needsEvidence;
     const queryContext = generalChat
       ? {
-          context: buildConversationContext([]),
           query: latestQuestion,
-          retrievalDecision: "retrieve_new_source" as const,
           wasContextualized: false,
+          context: buildConversationContext([]),
+          retrievalDecision: "retrieve_new_source" as const,
         }
       : await measureAsync("routing.contextualization", () =>
           contextualizeMedicalQuery({
@@ -335,6 +335,9 @@ async function handlePost(request: Request) {
     performanceCount(`intent.${turnIntent}`);
     performanceCount(`retrieval.${queryContext.retrievalDecision}`);
     const searchProcedure = createSearchProcedureTool({
+      imageBase64,
+      retrievalQuery: queryContext.query,
+      queryWasContextualized: queryContext.wasContextualized,
       activeEvidence:
         queryContext.retrievalDecision === "continue_current_evidence"
           ? queryContext.context.activeEvidence
@@ -342,14 +345,12 @@ async function handlePost(request: Request) {
       continueCurrentEvidenceFirst:
         queryContext.retrievalDecision === "continue_current_evidence",
       followUpQuestion: latestQuestion,
-      imageBase64,
-      queryWasContextualized: queryContext.wasContextualized,
-      retrievalQuery: queryContext.query,
     });
 
     const responseTrace = currentPerformanceTrace();
     let completedResponse: ChatMessage | undefined;
     const stream = createUIMessageStream<ChatMessage>({
+      originalMessages: isToolApprovalFlow ? uiMessages : undefined,
       execute: async ({ writer: dataStream }) => {
         if (smallTalk) {
           await writeProgressiveAnswer(
@@ -358,7 +359,7 @@ async function handlePost(request: Request) {
           );
           if (titlePromise) {
             const title = await titlePromise;
-            dataStream.write({ data: title, type: "data-chat-title" });
+            dataStream.write({ type: "data-chat-title", data: title });
             await updateChatTitleById({ chatId: id, title });
           }
           return;
@@ -393,41 +394,41 @@ async function handlePost(request: Request) {
         const toolCallId = generateId();
         if (!generalChat && initialAnswer) {
           const input = {
-            action: "search_new_source" as const,
             query: queryContext.query,
+            action: "search_new_source" as const,
           };
           dataStream.write({
-            input,
+            type: "tool-input-available",
             toolCallId,
             toolName: "searchProcedure",
-            type: "tool-input-available",
+            input,
           });
           if (!searchProcedure.execute) {
             throw new Error("Procedure retrieval is unavailable");
           }
           activeEvidence = (await searchProcedure.execute(input, {
-            messages: [],
             toolCallId,
+            messages: [],
           })) as ProcedureToolOutput;
         }
         if (!generalChat && activeEvidence) {
           // Show progress while the bounded grounding passes run.
           dataStream.write({
+            type: "data-follow-up-status",
             data: initialAnswer
               ? "Checking the retrieved evidence"
               : "Checking the current video",
-            type: "data-follow-up-status",
           });
 
           // Both paths render verified claims. Follow-ups keep their existing
           // local model and saved bundle; new answers use the selected model.
           const followUp = await measureAsync("response.composition", () =>
             generateVerifiedFollowUp({
-              activeEvidence,
-              hasImage: Boolean(imageBase64),
-              initialAnswer,
               model: initialAnswer ? languageModel() : getFollowUpModel(),
+              initialAnswer,
+              hasImage: Boolean(imageBase64),
               question: latestQuestion,
+              activeEvidence,
               recentConversation: queryContext.context.recentTranscript,
             })
           );
@@ -438,23 +439,23 @@ async function handlePost(request: Request) {
             followUp.citedCues.length > 0;
           if (firstVideoOnFollowUp) {
             dataStream.write({
-              input: {
-                action: "continue_current_evidence",
-                query: queryContext.query,
-              },
+              type: "tool-input-available",
               toolCallId,
               toolName: "searchProcedure",
-              type: "tool-input-available",
+              input: {
+                query: queryContext.query,
+                action: "continue_current_evidence",
+              },
             });
           }
           if (initialAnswer || firstVideoOnFollowUp) {
             dataStream.write({
+              type: "tool-output-available",
+              toolCallId,
               output: {
                 ...toVerifiedProcedureOutput(activeEvidence, followUp),
                 retrievalDecision: "retrieve_new_source",
               },
-              toolCallId,
-              type: "tool-output-available",
             });
           }
           const answer =
@@ -473,29 +474,25 @@ async function handlePost(request: Request) {
           // timestamps only: no cue IDs, no bundle internals.
           if (followUp.citedCues.length > 0) {
             dataStream.write({
-              data: {
-                cues: followUp.citedCues,
-                evidenceBundleId: activeEvidence.evidenceBundleId,
-              },
               type: "data-follow-up-evidence",
+              data: {
+                evidenceBundleId: activeEvidence.evidenceBundleId,
+                cues: followUp.citedCues,
+              },
             });
           }
 
           if (titlePromise) {
             const title = await titlePromise;
-            dataStream.write({ data: title, type: "data-chat-title" });
+            dataStream.write({ type: "data-chat-title", data: title });
             updateChatTitleById({ chatId: id, title });
           }
           return;
         }
 
         const result = streamText({
-          experimental_telemetry: {
-            functionId: "stream-text",
-            isEnabled: isProductionEnvironment,
-          },
-          maxOutputTokens: 180,
-          maxRetries: 0,
+          model: languageModel(),
+          system: smallTalk ? SMALL_TALK_PROMPT : GENERAL_CHAT_PROMPT,
           messages: await convertToModelMessages(
             smallTalk
               ? latestUserMessage
@@ -508,7 +505,9 @@ async function handlePost(request: Request) {
                   ),
                 }))
           ),
-          model: languageModel(),
+          temperature: 0.2,
+          maxOutputTokens: 180,
+          maxRetries: 0,
           providerOptions: {
             ...(modelConfig?.reasoningEffort && {
               [providerOptionsKey(effectiveChatModel)]: {
@@ -516,8 +515,10 @@ async function handlePost(request: Request) {
               },
             }),
           },
-          system: smallTalk ? SMALL_TALK_PROMPT : GENERAL_CHAT_PROMPT,
-          temperature: 0.2,
+          experimental_telemetry: {
+            isEnabled: isProductionEnvironment,
+            functionId: "stream-text",
+          },
         });
 
         dataStream.merge(
@@ -527,24 +528,13 @@ async function handlePost(request: Request) {
         await measureAsync("response.general_generation", () => result.text);
         if (titlePromise) {
           const title = await titlePromise;
-          dataStream.write({ data: title, type: "data-chat-title" });
+          dataStream.write({ type: "data-chat-title", data: title });
           await measureAsync("chat.title_persistence", () =>
             updateChatTitleById({ chatId: id, title })
           );
         }
       },
       generateId: generateUUID,
-      onError: (error) => {
-        const trace = currentPerformanceTrace();
-        if (trace) {
-          trace.failed = true;
-        }
-        if (isSolModel(effectiveChatModel) && isSolConnectivityError(error)) {
-          return SOL_UNAVAILABLE_MESSAGE;
-        }
-        console.error("Chat stream error:", error);
-        return "Oops, an error occurred!";
-      },
       onFinish: async ({ messages: finishedMessages, responseMessage }) => {
         if (isToolApprovalFlow) {
           for (const finishedMsg of finishedMessages) {
@@ -561,12 +551,12 @@ async function handlePost(request: Request) {
                 saveMessages({
                   messages: [
                     {
+                      id: finishedMsg.id,
+                      role: finishedMsg.role,
+                      parts: finishedMsg.parts,
+                      createdAt: new Date(),
                       attachments: [],
                       chatId: id,
-                      createdAt: new Date(),
-                      id: finishedMsg.id,
-                      parts: finishedMsg.parts,
-                      role: finishedMsg.role,
                     },
                   ],
                 })
@@ -577,42 +567,34 @@ async function handlePost(request: Request) {
           await measureAsync("chat.persistence", () =>
             saveMessages({
               messages: finishedMessages.map((currentMessage) => ({
+                id: currentMessage.id,
+                role: currentMessage.role,
+                parts: currentMessage.parts,
+                createdAt: new Date(),
                 attachments: [],
                 chatId: id,
-                createdAt: new Date(),
-                id: currentMessage.id,
-                parts: currentMessage.parts,
-                role: currentMessage.role,
               })),
             })
           );
         }
         completedResponse = responseMessage;
       },
-      originalMessages: isToolApprovalFlow ? uiMessages : undefined,
+      onError: (error) => {
+        const trace = currentPerformanceTrace();
+        if (trace) {
+          trace.failed = true;
+        }
+        if (isSolModel(effectiveChatModel) && isSolConnectivityError(error)) {
+          return SOL_UNAVAILABLE_MESSAGE;
+        }
+        console.error("Chat stream error:", error);
+        return "Oops, an error occurred!";
+      },
     });
 
     return createUIMessageStreamResponse({
-      async consumeSseStream({ stream: sseStream }) {
-        if (!process.env.REDIS_URL) {
-          return;
-        }
-        try {
-          const streamContext = getStreamContext();
-          if (streamContext) {
-            const streamId = generateId();
-            await createStreamId({ chatId: id, streamId });
-            await streamContext.createNewResumableStream(
-              streamId,
-              () => sseStream
-            );
-          }
-        } catch {
-          /* non-critical */
-        }
-      },
       stream: withResponseTiming(stream, responseTrace, async (timing) => {
-        if (completedResponse?.role !== "assistant") {
+        if (!completedResponse || completedResponse.role !== "assistant") {
           return;
         }
         await updateMessage({
@@ -621,10 +603,28 @@ async function handlePost(request: Request) {
             ...completedResponse.parts.filter(
               (part) => part.type !== "data-performance"
             ),
-            { data: timing, id: timing.requestId, type: "data-performance" },
+            { type: "data-performance", id: timing.requestId, data: timing },
           ],
         });
       }),
+      async consumeSseStream({ stream: sseStream }) {
+        if (!process.env.REDIS_URL) {
+          return;
+        }
+        try {
+          const streamContext = getStreamContext();
+          if (streamContext) {
+            const streamId = generateId();
+            await createStreamId({ streamId, chatId: id });
+            await streamContext.createNewResumableStream(
+              streamId,
+              () => sseStream
+            );
+          }
+        } catch (_) {
+          /* non-critical */
+        }
+      },
     });
   } catch (error) {
     const vercelId = request.headers.get("x-vercel-id");
