@@ -143,7 +143,13 @@ data/
 ├── transcript_cache/<video_id>.json   you build  the video transcripts
 ├── video_cache/<video_id>.mp4         you build  the video files
 └── models/
-    └── medvidqa-reranker-minilm-v1/   optional   needed only for the learned video picker
+    └── medvidqa-reranker-minilm-v1/   download   needed only for the learned video picker
+```
+
+Download the fine-tuned reranker from Hugging Face:
+
+```bash
+uv run hf download sairithwik/medix-reranker-minilm-medvidqa --local-dir data/models/medvidqa-reranker-minilm-v1
 ```
 
 The commands to build the transcripts and videos are in
@@ -301,6 +307,15 @@ marks as "confident" point to the wrong video.
 | Train | 29.1% | 91.8% |
 | Validation | 35.2% (51 of 145) | 92.2% |
 
+**Rebuild these numbers yourself.** One command downloads the selection features from Hugging Face and
+recomputes both tables and the ablations, then checks every number against this README. It takes about a
+minute on a laptop and needs no GPU:
+
+```bash
+uv sync --frozen --group research
+uv run --group research python -m development.evaluation.reproduce_tables
+```
+
 ---
 
 ## Settings
@@ -339,8 +354,16 @@ To see which settings are active, open **http://localhost:5001/api/health** and 
 
 ## Reproducing the Experiments
 
-The experiments behind the results above live in `development/evaluation/`. The heavy steps ran on ASU's
-**Sol** supercomputer, using the `.sbatch` job files in that folder.
+The quickest check is the one-command rebuild in [Results](#results). It starts from the released files on
+Hugging Face:
+
+| Release | What it holds |
+|---|---|
+| [`sairithwik/medix-reranker-minilm-medvidqa`](https://huggingface.co/sairithwik/medix-reranker-minilm-medvidqa) | The fine-tuned reranker used by the video picker |
+| [`sairithwik/medix-selection-features`](https://huggingface.co/datasets/sairithwik/medix-selection-features) | Every train and validation question's top 30 candidate videos, with all scores |
+
+To redo the experiments from scratch, use the scripts in `development/evaluation/`. The heavy steps ran on
+ASU's **Sol** supercomputer, using the `.sbatch` job files in that folder.
 
 Every script explains its options when you add `--help`, for example:
 
@@ -357,6 +380,7 @@ uv run --no-sync python development/evaluation/gate_guarantee.py --help
 | 5 | Removes one part at a time to see what matters | `selector_ablations.py` |
 | 6 | Picks the confidence cutoff and checks its guarantee | `gate_guarantee.py` |
 | 7 | Tests whether differences are statistically significant | `paired_stats.py` |
+| 8 | Rebuilds every results table from the released features | `reproduce_tables.py` |
 
 ---
 
@@ -462,7 +486,8 @@ Render is also supported. The full guide is in
 
 ## Citation
 
-If Medix helps your work, please cite this repository:
+If Medix helps your work, please cite this repository. GitHub's **Cite this repository** button (from
+`CITATION.cff`) gives the same entry:
 
 ```bibtex
 @software{medix2026,

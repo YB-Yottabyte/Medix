@@ -21,15 +21,8 @@ import argparse
 import json
 from pathlib import Path
 
-import matplotlib
-
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 import numpy as np
 from scipy.stats import beta, binom
-from sklearn.isotonic import IsotonicRegression
-
-from development.evaluation.paper_figures import BLUE, GREY, INK, ORANGE, save, style
 
 HAND_PICKED = 0.9909
 
@@ -110,6 +103,14 @@ def main() -> None:
             if tau is not None
             else None
         )
+
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from sklearn.isotonic import IsotonicRegression
+
+    from development.evaluation.paper_figures import BLUE, GREY, INK, ORANGE, save, style
 
     iso = IsotonicRegression(out_of_bounds="clip", y_min=0, y_max=1).fit(tr_c, tr_r)
     raw_tr, pts_tr = ece(tr_c, tr_r)

@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use Medix, please cite it as below."
+title: "Medix: Evidence-Grounded Answers from Medical How-To Videos"
+type: software
+authors:
+  - family-names: Kukunuri
+    given-names: Sai Rithwik
+license: Apache-2.0
+repository-code: "https://github.com/YB-Yottabyte/Medix"
+abstract: >-
+  Medix answers medical how-to questions with the matching moment from an
+  instructional video. A learned selector picks the source video, a
+  confidence gate with a Learn-then-Test guarantee flags uncertain answers,
+  and every claim must be supported by the cited transcript.
+keywords:
+  - medical question answering
+  - video retrieval
+  - reranking
+  - selective prediction
+  - MedVidQA
+date-released: "2026-12-12"
