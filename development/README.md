@@ -1,36 +1,25 @@
 # Development support
 
-The application has two main parts: `frontend/` is the website and chat interface, and `backend/`
-is the API and evidence-grounded question-answering pipeline. This directory groups supporting
-files so they do not distract from that project structure.
+The application lives in `frontend/` (website and chat) and `backend/` (API and evidence
+pipeline). This folder holds everything that supports research and maintenance but is not
+needed to run Medix.
 
-| Folder | Supporting role |
+| Folder | Contents |
 | --- | --- |
-| `scripts/` | Resource preparation and maintenance utilities |
-| `evaluation/` | Research experiments, frozen results, and artifacts |
-| `docs/` | Architecture and research notes |
-| `papers/`, `thesis/` | Reference materials and supporting documents |
+| `evaluation/` | Experiments, Sol job scripts, frozen results and paper figure builders |
+| `figures/` | Pipeline and teaser figures (SVG sources and the scripts that build them) |
+| `scripts/` | Dataset cleaning, resource recovery, catalog and collection builders |
+| `tests/` | Backend regression tests (run in CI) |
+| `docs/` | Architecture, deployment and research notes |
 
-
-Essential project files stay at the repository root: `pyproject.toml`, `uv.lock`,
-`.python-version`, `app.py`, `README.md`, and `LICENSE`. uv is the Python environment manager;
-it is not part of the development directory. The existing root `.venv` stays in place.
-Runtime resources are in the root `data/` directory; the source dataset is in root `MedVidQA/`.
-
-Run from the Medix root:
+Run tools from the repository root:
 
 ```bash
-uv run --env-file backend/.env --no-sync python app.py
+uv run --env-file backend/.env --no-sync python -m backend.app
 uv run --no-sync python -m development.scripts.build_runtime_collection --help
-sbatch backend/medix_live_backend.sbatch
+sbatch backend/medix_live_backend.sbatch   # live backend on Sol
 ```
 
-Start the frontend with `pnpm dev` from `frontend/`. Backend credentials and runtime resources
-remain in `backend/.env`, `backend/config.yaml`, and `data/`. Frozen research records
-are retained. Files on Sol and running remote jobs are not changed by a local reorganization.
-
-Backend regression tests are in `development/tests/` and run in CI. Earlier
-retired UI/assets remain in the local support archive; they are not runtime
-dependencies. The live Sol launcher is `backend/medix_live_backend.sbatch`.
-Generated evaluation results stay local and can be regenerated from the
-documented runners. Deployment instructions are in `docs/DEPLOYMENT.md`.
+Runtime resources are in the root `data/` folder and the source dataset is in `MedVidQA/`.
+Generated evaluation outputs stay local and can be rebuilt from the documented runners.
+Deployment instructions are in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
