@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version-file: ".python-version"
+          python-version: "3.12"
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
@@ -83,11 +83,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version-file: ".python-version"
+          python-version: "3.12"
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen --group dev
       - name: File, secret and syntax checks
-        run: SKIP=ruff-check,ruff-format,biome-check,tsc-noemit uv run --frozen pre-commit run --all-files
+        run: SKIP=ruff-check,ruff-format,biome-check,tsc-noemit uv run --frozen pre-commit run --config .github/pre-commit-config.yaml --all-files
 
   container:
     name: Backend production image
@@ -98,8 +98,8 @@ jobs:
       - name: Import the application without downloading inference weights
         run: >-
           docker run --rm --entrypoint uv medix-backend:ci run --no-sync python -c
-          'from backend.application import create_app; from backend.config import AppSettings;
-          from backend.container import ServiceContainer;
+          'from medix.application import create_app; from medix.config import AppSettings;
+          from medix.container import ServiceContainer;
           s = AppSettings.safe_defaults();
           app = create_app(settings=s, services=ServiceContainer.unavailable(s, "ci"));
           assert app.title == "Medix Medical Procedure QA API"'

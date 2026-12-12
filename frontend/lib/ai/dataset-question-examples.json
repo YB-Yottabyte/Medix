@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source": "MedVidQA/train.json",
+  "source": "data/MedVidQA/train.json",
   "purpose": "Question intent examples only; no medical answer or gold interval enters runtime prompts.",
   "examples": [
     {

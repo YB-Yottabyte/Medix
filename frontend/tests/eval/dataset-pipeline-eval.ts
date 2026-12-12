@@ -31,10 +31,7 @@ async function main() {
   const { getFollowUpModel } = await import("../../lib/ai/providers");
   const model = getFollowUpModel();
   const manifest = JSON.parse(
-    readFileSync(
-      "../development/evaluation/dataset_response_cases.json",
-      "utf8"
-    )
+    readFileSync("../experiments/dataset_response_cases.json", "utf8")
   );
   const i = process.argv.indexOf("--limit"),
     limit = i < 0 ? 7 : Number(process.argv[i + 1]);

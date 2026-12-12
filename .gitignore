@@ -57,11 +57,11 @@ frontend/error
 .coverage
 htmlcov/
 .vercel
-backend/config.yaml
+medix/config.yaml
 
 # Generated research outputs (regenerate from the documented protocol)
-development/evaluation/results/
-development/evaluation/artifacts/
+experiments/results/
+experiments/artifacts/
 data/cache_medvidqa_verified/
 
 # Root environment stays in place; relocating a virtualenv breaks installed scripts.

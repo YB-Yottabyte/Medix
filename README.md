@@ -48,7 +48,7 @@ But they often pick **the wrong video**, and they never tell you when they are u
 ## Overview
 
 <p align="center">
-  <img src="development/figures/medix_pipeline_paper.svg" alt="Medix pipeline" width="100%">
+  <img src="assets/medix_pipeline_paper.svg" alt="Medix pipeline" width="100%">
   <br><em>Top row: work done once, ahead of time. Bottom row: what happens each time someone asks a
   question.</em>
 </p>
@@ -117,18 +117,18 @@ Medix writes its answers with the Qwen 3.5 language model, hosted on ASU Researc
 Copy the two example settings files:
 
 ```bash
-cp backend/config.example.yaml backend/config.yaml
-cp backend/.env.example backend/.env
+cp medix/config.example.yaml medix/config.yaml
+cp medix/.env.example medix/.env
 ```
 
-Open `backend/.env` in a text editor and fill in your key:
+Open `medix/.env` in a text editor and fill in your key:
 
 ```bash
 ASU_RC_API_KEY=your-key-here
 ```
 
 > [!NOTE]
-> `backend/config.yaml` and `backend/.env` are ignored by git, so your key is never uploaded.
+> `medix/config.yaml` and `medix/.env` are ignored by git, so your key is never uploaded.
 > Never paste a key into any other file.
 
 ### Step 4. Get the videos and transcripts
@@ -153,7 +153,7 @@ uv run hf download sairithwik/medix-reranker-minilm-medvidqa --local-dir data/mo
 ```
 
 The commands to build the transcripts and videos are in
-[development/evaluation/README.md](development/evaluation/README.md#end-to-end-retrieval-localization-and-evidence).
+[experiments/README.md](experiments/README.md#end-to-end-retrieval-localization-and-evidence).
 
 If you skip this step, Medix still starts. It will just reply that it does not have the evidence to
 answer.
@@ -164,7 +164,7 @@ Start the server, with the learned video picker and the confidence gate turned o
 
 ```bash
 MEDIX_SOURCE_SELECTOR=on MEDIX_CONFIDENCE_GATE=on \
-  uv run --env-file backend/.env --no-sync python -m backend.app
+  uv run --env-file medix/.env --no-sync python -m medix.app
 ```
 
 Leave that terminal running. In a **second** terminal, check that it is up:
@@ -218,7 +218,7 @@ so you can read or change one part without touching the others.
 
 #### Step 1 · Safety check
 
-Code: `backend/services/pipeline.py`
+Code: `medix/services/pipeline.py`
 
 Medix first looks at what kind of question it is.
 
@@ -230,7 +230,7 @@ Medix first looks at what kind of question it is.
 
 #### Step 2 · Search for videos
 
-Code: `backend/video_retrieval/`
+Code: `medix/video_retrieval/`
 
 When the server starts, it turns each video's title and author into numbers that capture meaning (an
 "embedding"). Your question is compared with those, and with short pieces of each transcript. The
@@ -238,14 +238,14 @@ closest videos become the **candidates**.
 
 #### Step 3 · Find the best moment
 
-Code: `backend/temporal_localization/`
+Code: `medix/temporal_localization/`
 
 Each candidate's transcript is cut into 90-second pieces that overlap by 45 seconds. Each piece is
 scored against your question. The best-scoring piece is that video's **moment**.
 
 #### Step 4 · Pick one video
 
-Code: `backend/selection/`
+Code: `medix/selection/`
 
 The **selector** looks at the top 20 candidates and scores each one using 12 signals: the search score,
 the moment score, a **reranker** score, their ranks, and how each compares with the best candidate. The
@@ -256,7 +256,7 @@ highest `0.8 × search score + 0.2 × moment score`.
 
 #### Step 5 · Check confidence
 
-Code: `backend/selection/`, `backend/services/grounded_qa.py`
+Code: `medix/selection/`, `medix/services/grounded_qa.py`
 
 If the selector's confidence is below the cutoff (0.9928), the answer is flagged:
 
@@ -265,7 +265,7 @@ If the selector's confidence is below the cutoff (0.9928), the answer is flagged
 
 #### Step 6 · Write a checked answer
 
-Code: `backend/generation/`, `backend/video_processing/`
+Code: `medix/generation/`, `medix/video_processing/`
 
 The language model writes the answer as short claims. Every claim must point to transcript lines from the
 chosen moment, and must share enough words with them. If the answer fails this check, Medix may try one
@@ -313,7 +313,7 @@ minute on a laptop and needs no GPU:
 
 ```bash
 uv sync --frozen --group research
-uv run --group research python -m development.evaluation.reproduce_tables
+uv run --group research python -m experiments.reproduce_tables
 ```
 
 ---
@@ -321,7 +321,7 @@ uv run --group research python -m development.evaluation.reproduce_tables
 ## Settings
 
 You turn features on and off with environment variables. Put them in front of the start command, as in
-Step 5, or add them to `backend/.env`.
+Step 5, or add them to `medix/.env`.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -362,16 +362,16 @@ Hugging Face:
 | [`sairithwik/medix-reranker-minilm-medvidqa`](https://huggingface.co/sairithwik/medix-reranker-minilm-medvidqa) | The fine-tuned reranker used by the video picker |
 | [`sairithwik/medix-selection-features`](https://huggingface.co/datasets/sairithwik/medix-selection-features) | Every train and validation question's top 30 candidate videos, with all scores |
 
-To redo the experiments from scratch, use the scripts in `development/evaluation/`. The heavy steps ran on
+To redo the experiments from scratch, use the scripts in `experiments/`. The heavy steps ran on
 ASU's **Sol** supercomputer, using the `.sbatch` job files in that folder.
 
 Every script explains its options when you add `--help`, for example:
 
 ```bash
-uv run --no-sync python development/evaluation/gate_guarantee.py --help
+uv run --no-sync python experiments/gate_guarantee.py --help
 ```
 
-| Order | What it does | Script in `development/evaluation/` |
+| Order | What it does | Script in `experiments/` |
 |---|---|---|
 | 1 | Scores every candidate video for every question | `measure_selection.py` |
 | 2 | Fine-tunes the reranker on the training questions | `finetune_reranker.py` |
@@ -388,28 +388,28 @@ uv run --no-sync python development/evaluation/gate_guarantee.py --help
 
 ```text
 Medix/
-├── backend/                     The Python server (FastAPI)
-│   ├── api/                       web routes, request checks, login tokens
-│   ├── services/                  runs the steps in order, safety check (step 1)
-│   ├── video_retrieval/           video search (step 2)
-│   ├── temporal_localization/     finding the best moment (step 3)
-│   ├── selection/                 video picker and confidence gate (steps 4-5)
-│   ├── generation/                writing and checking the answer (step 6)
-│   ├── evidence/                  collecting the evidence for an answer
-│   ├── video_processing/          cutting clips with FFmpeg
-│   └── adapters/                  connections to models, transcripts and speech
-├── frontend/                    The chat website (Next.js)
-├── data/                        Video list and the files you build in Step 4
-├── MedVidQA/                    The question dataset (train / val / test)
-├── development/                 Everything for research, not needed to run Medix
-│   ├── evaluation/                experiments and their results
-│   ├── figures/                   diagrams and the scripts that draw them
-│   ├── scripts/                   tools to clean the dataset and download videos
-│   ├── tests/                     backend tests
-│   └── docs/                      architecture and deployment guides
-├── Dockerfile                   Builds the backend as a container
-├── vercel.json                  Deploys backend and website together on Vercel
-└── pyproject.toml               Python packages and tool settings
+├── medix/                 The Python server (FastAPI)
+│   ├── api/                   web routes, request checks, login tokens
+│   ├── services/              runs the steps in order, safety check (step 1)
+│   ├── video_retrieval/       video search (step 2)
+│   ├── temporal_localization/ finding the best moment (step 3)
+│   ├── selection/             video picker and confidence gate (steps 4-5)
+│   ├── generation/            writing and checking the answer (step 6)
+│   ├── evidence/              collecting the evidence for an answer
+│   ├── video_processing/      cutting clips with FFmpeg
+│   └── adapters/              connections to models, transcripts and speech
+├── frontend/              The chat website (Next.js)
+├── experiments/           The research experiments, Sol job files and result tables
+├── scripts/               Dataset cleaning, video downloads and figure builders
+├── tests/                 Backend tests
+├── data/                  The MedVidQA questions and the video list
+├── docs/                  Architecture and deployment guides
+├── assets/                Figures used in this README and the paper
+├── deploy/                Container start script, Render and Sol configs
+├── Dockerfile             Backend container (Vercel needs it at the top level)
+├── vercel.json            Deploys the backend and website together on Vercel
+├── CITATION.cff           How to cite Medix
+└── pyproject.toml         Python packages and tool settings
 ```
 
 ---
@@ -433,7 +433,7 @@ Look at `abstention_reason` in the reply. The common reasons are:
 
 Not for written answers, because the language model runs on Voyager.
 
-For testing, you can set `answer_model: "extractive"` in `backend/config.yaml`. Medix will then quote
+For testing, you can set `answer_model: "extractive"` in `medix/config.yaml`. Medix will then quote
 the most relevant transcript lines directly, without a language model.
 
 </details>
@@ -467,7 +467,7 @@ is not a clinical review.
 <details>
 <summary><b>How do I run the backend on the Sol supercomputer?</b></summary>
 
-1. Submit the job: `sbatch backend/medix_live_backend.sbatch`
+1. Submit the job: `sbatch deploy/medix_live_backend.sbatch`
 2. Connect the compute node to a port on your computer (for example 5002) with an SSH tunnel.
 3. In `frontend/.env.local`, set `MEDIX_API_URL=http://127.0.0.1:5002` and restart the website.
 
@@ -478,7 +478,7 @@ is not a clinical review.
 
 Vercel can run the backend container (from `Dockerfile`) and the website together, using `vercel.json`.
 Render is also supported. The full guide is in
-[development/docs/DEPLOYMENT.md](development/docs/DEPLOYMENT.md).
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 </details>
 

@@ -524,8 +524,7 @@ export function DocsExplorer() {
             ]}
           />
           <p className="docs-source">
-            Source:
-            development/evaluation/results/validation-improvements-v2/summary.json.
+            Source: experiments/results/validation-improvements-v2/summary.json.
             Reproduced exactly from v1; this is not independent validation.
           </p>
           <div className="docs-callout">
@@ -568,7 +567,7 @@ export function DocsExplorer() {
               [
                 "CCAL / joint reranker",
                 "Earlier research approaches",
-                "Underperformed; development/evaluation/objective issues documented",
+                "Underperformed; experiments/objective issues documented",
               ],
             ]}
           />
@@ -721,9 +720,8 @@ export function DocsExplorer() {
             ]}
           />
           <p className="docs-source">
-            Sources:
-            development/evaluation/results/thesis-cache-benchmark-v1/summary.json;
-            development/evaluation/results/validation-improvements-v2/summary.json;
+            Sources: experiments/results/thesis-cache-benchmark-v1/summary.json;
+            experiments/results/validation-improvements-v2/summary.json;
             user-supplied Sol job 65027646. Test results are reserved from
             further tuning.
           </p>
@@ -778,7 +776,7 @@ export function DocsExplorer() {
         >
           <Code label="Offline validation experiments · repository root">
             {
-              "# Existing dependencies and pinned model weights required\nHF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \\\n  uv run --no-sync python -m development.evaluation.run_validation_improvements \\\n  --device cpu --output-dir development/evaluation/results/new-validation-run\n\n# Output directory must be new. No official test evaluation.\n# Full video experiments require the Sol media paths."
+              "# Existing dependencies and pinned model weights required\nHF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 \\\n  uv run --no-sync python -m experiments.run_validation_improvements \\\n  --device cpu --output-dir experiments/results/new-validation-run\n\n# Output directory must be new. No official test evaluation.\n# Full video experiments require the Sol media paths."
             }
           </Code>
           <Table

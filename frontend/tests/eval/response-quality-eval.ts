@@ -19,12 +19,12 @@ async function main() {
   if (!/^[a-z0-9-]+$/.test(arm)) {
     throw new Error("Use a simple run label");
   }
-  const resultPath = `../development/evaluation/results/response-quality-${arm}.json`;
-  const modelPath = `../development/evaluation/results/response-quality-${arm}-model.json`;
+  const resultPath = `../experiments/results/response-quality-${arm}.json`;
+  const modelPath = `../experiments/results/response-quality-${arm}-model.json`;
   if (existsSync(resultPath) || existsSync(modelPath)) {
     throw new Error("Choose a new label to preserve previous runs");
   }
-  mkdirSync("../development/evaluation/results", { recursive: true });
+  mkdirSync("../experiments/results", { recursive: true });
   const cues = JSON.parse(
     readFileSync("../data/transcript_cache/NxO5LvgqZe0.json", "utf8")
   )

@@ -1,0 +1,108 @@
+{
+  "version": "v2",
+  "created": "2026-11-23T20:44:39+00:00",
+  "trained_on": "MedVidQA train (2710 questions), experiments/learn_selector.py",
+  "depth": 30,
+  "pool": 20,
+  "reranker": "data/models/medvidqa-reranker-minilm-v1",
+  "reranker_revision": null,
+  "reranker_scores_from": "ft:ms-marco-MiniLM-L-6-v2",
+  "features": [
+    "search_conf",
+    "search_conf_minus_max",
+    "search_conf_z",
+    "window",
+    "window_minus_max",
+    "window_z",
+    "rerank",
+    "rerank_minus_max",
+    "rerank_z",
+    "inv_search_rank",
+    "inv_rerank_rank",
+    "rrf"
+  ],
+  "mean": [
+    0.7035413692518648,
+    -0.11434696323831976,
+    -8.03580244576474e-18,
+    0.7413745369587559,
+    -0.08455050118584134,
+    6.4114355481120666e-18,
+    -5.183939323847584,
+    -5.78268273441554,
+    -2.9138233441499725e-18,
+    0.17745970436749883,
+    0.17740538817609466,
+    0.02826444742377064
+  ],
+  "scale": [
+    0.0574838293964199,
+    0.07164119304364547,
+    0.9999697210135722,
+    0.06054253033143149,
+    0.05683979910445182,
+    0.9999747788943651,
+    3.0110504243678493,
+    3.382396082854803,
+    0.9999995056780294,
+    0.21921737725983656,
+    0.21924878952781332,
+    0.0021328041334861838
+  ],
+  "coef": [
+    0.22855404655006017,
+    0.47174756621146025,
+    0.9459283944525371,
+    -0.060070100670846796,
+    -0.21371682849316279,
+    -0.0382171681212415,
+    0.34183071117740094,
+    1.0435287085049574,
+    0.5934349855056508,
+    0.049737876707975116,
+    0.26580172455540835,
+    -0.7763267948564548
+  ],
+  "intercept": -2.461560386228931,
+  "train_cross_validation_vs_rule": {
+    "n": 2710,
+    "accuracy_a": 0.5269372693726937,
+    "accuracy_b": 0.6129151291512915,
+    "difference": 0.08597785977859784,
+    "ci_low": 0.06427521787242492,
+    "ci_high": 0.1082950772666908,
+    "only_b_right": 347,
+    "only_a_right": 114,
+    "p_value": 2.0693718401146082e-28,
+    "verdict": "better"
+  },
+  "reranker_training": "cross-encoder/ms-marco-MiniLM-L-6-v2 fine-tuned on MedVidQA train (2,710 questions, 15 near-miss negatives each, 1 epoch, lr 3e-5) with experiments/finetune_reranker.py; Sol job 2283264",
+  "confidence_gate": {
+    "threshold": 0.9928,
+    "method": "Learn-then-Test, fixed sequence, exact binomial (experiments/gate_guarantee.py)",
+    "max_wrong_rate": 0.1,
+    "delta": 0.1,
+    "signal": "top selector probability",
+    "chosen_on": "train, out-of-fold",
+    "train": {
+      "questions": 2710,
+      "answered": 788,
+      "coverage": 0.291,
+      "accuracy": 0.918
+    },
+    "val": {
+      "questions": 145,
+      "answered": 51,
+      "coverage": 0.352,
+      "accuracy": 0.922,
+      "accuracy_ci95_wilson": [
+        0.815,
+        0.969
+      ]
+    },
+    "previous": {
+      "threshold": 0.9909,
+      "rule": "lowest cutoff with 90% out-of-fold accuracy (no guarantee)"
+    }
+  }
+}

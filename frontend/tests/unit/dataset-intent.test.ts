@@ -75,7 +75,7 @@ const accepted = {
 };
 
 test("question intents cover training questions and derived why questions", () => {
-  const train = JSON.parse(readFileSync("../MedVidQA/train.json", "utf8"));
+  const train = JSON.parse(readFileSync("../data/MedVidQA/train.json", "utf8"));
   const examples = JSON.parse(
     readFileSync("lib/ai/dataset-question-examples.json", "utf8")
   );

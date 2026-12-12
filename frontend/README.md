@@ -29,7 +29,7 @@ corepack pnpm build
 
 `db:migrate` fails if its database URL is missing or migration fails. The default
 build does not migrate or connect to a production database. Deploy the app as a
-Node server, not a static export. See [deployment instructions](../development/docs/DEPLOYMENT.md)
+Node server, not a static export. See [deployment instructions](../docs/DEPLOYMENT.md)
 for Render, resource provisioning, production secrets, and operational checks.
 
 The UI's medical answer is composed from checked reference/video evidence; a
@@ -40,4 +40,4 @@ model review or a green CI check is not independent clinical validation.
 The repository-root `vercel.json` defines a public `frontend` service and an
 internal `app` service. `MEDIX_API_URL` is injected by the frontend binding at
 runtime; do not set a manual value in Vercel. Standalone local URLs remain valid.
-See [the deployment guide](../development/docs/DEPLOYMENT.md) for setup and limitations.
+See [the deployment guide](../docs/DEPLOYMENT.md) for setup and limitations.

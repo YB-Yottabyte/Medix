@@ -9,17 +9,18 @@ WORKDIR /app
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     UV_LINK_MODE=copy \
-    MEDIX_CONFIG=/app/backend/config.render.yaml
+    MEDIX_CONFIG=/app/deploy/config.render.yaml
 
 COPY pyproject.toml uv.lock README.md LICENSE ./
 ARG MEDIX_WITH_SPEECH=1
 RUN if [ "$MEDIX_WITH_SPEECH" = "1" ]; then \
       uv sync --frozen --no-dev --no-install-project --extra speech; \
     else uv sync --frozen --no-dev --no-install-project; fi
-COPY backend ./backend
+COPY medix ./medix
+COPY deploy/config.render.yaml deploy/start-container.sh ./deploy/
 COPY data/medvidqa_video_catalog.json ./data/medvidqa_video_catalog.json
 
 # Keep secrets and evidence media outside the image. The default deployment
 # profile includes speech; build with MEDIX_WITH_SPEECH=0 for a lean image.
 EXPOSE 10000
-CMD ["sh", "backend/start-container.sh"]
+CMD ["sh", "deploy/start-container.sh"]
