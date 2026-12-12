@@ -1,144 +1,127 @@
-# Medix
+<div align="center">
 
-Medix is a research prototype for medical procedure question answering. It uses the MedVidQA dataset, semantic retrieval, Voyager-hosted Qwen text and vision models, YouTube transcript grounding, and a FastAPI web service to return step-by-step answers with relevant video segments.
+# Medix: Evidence-Grounded Answers from Medical How-To Videos
 
-This project is for educational and research use only. It is not a medical device and must not replace professional medical care or emergency services.
+[![CI](https://github.com/YB-Yottabyte/Medix/actions/workflows/ci.yml/badge.svg)](https://github.com/YB-Yottabyte/Medix/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/downloads/)
+[![Node](https://img.shields.io/badge/Node-22%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-backend-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Next.js](https://img.shields.io/badge/Next.js-frontend-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
 
-## What It Does
+[**Quick Start**](#quick-start) · [**Results**](#results) · [**Key Components**](#key-components) · [**Configuration**](#configuration) · [**Experiments**](#reproducing-the-experiments) · [**Project Structure**](#project-structure) · [**FAQ**](#faq)
 
-- Answers medical procedure questions with retrieval-augmented generation.
-- Finds relevant MedVidQA video segments and timestamps.
-- Fetches and caches YouTube transcripts so answers can be grounded in video content.
-- Supports text queries, validated image observations, browser voice input, and local speech playback.
-- Includes scripts for cleaning MedVidQA data, verifying YouTube videos, building embeddings, and preparing the video catalog.
+</div>
 
-## Project Layout
+Ask Medix how to do a first-aid or care procedure and it answers with a short, checked set of steps and the
+moment in a real instructional video that shows each step. Medix searches the 852 available MedVidQA videos, finds the
+matching moment in the transcript, lets a learned selector choose the source video, and only states what
+that evidence supports. When it is not confident the video is right, it says so.
 
-```text
-.
-├── frontend/                 # Medix website and chat interface
-├── backend/                  # API, evidence pipeline and runtime config
-├── data/                     # Runtime catalogs, transcripts and video caches
-├── MedVidQA/                 # Source dataset
-├── development/              # Supporting research and maintenance tools
-├── app.py                    # Main backend entrypoint
-├── pyproject.toml            # Python dependencies and tool configuration
-├── uv.lock                   # Locked Python dependencies
-├── README.md
-└── LICENSE
-```
+> [!WARNING]
+> Medix is a research prototype for education and research. It is not a medical device and must not
+> replace professional medical care or emergency services.
 
-Provider and storage integrations are consolidated under `backend/adapters/`. The previous root-level forwarding packages and duplicate backend integration folders have been removed.
+---
 
-## Backend Architecture
+### News
 
-The backend uses a layered application design:
+> **[Dec 2026]** Learned source selector (fine-tuned reranker + 12 features) picks the right video for
+> 65.5% of validation questions, up from 58.6%. A confidence gate with a finite-sample guarantee
+> (Learn-then-Test) marks which answers to trust.
+>
+> **[Oct 2026]** Production setup: API token authentication, request limits, a readiness probe, a
+> private clip proxy, and Docker, Render and Vercel configurations.
 
-```text
-FastAPI routes and Pydantic schemas
-      ↓
-GroundedMedicalQAPipeline
-      ↓
-video retrieval → temporal localization → evidence extraction
-      ↓
-Voyager structured generation → citation/support validation
-```
+---
 
-`create_app()` constructs FastAPI, `ServiceFactory` creates production dependencies, and `ServiceContainer` makes dependencies explicit and replaceable in tests. Routes only handle HTTP input/output; multimodal orchestration lives in the service layer. FastAPI exposes interactive OpenAPI documentation at `/docs`. See [development/docs/ARCHITECTURE.md](development/docs/ARCHITECTURE.md) for the design rationale, dependency flow, degraded-startup behavior, and thesis evaluation gaps.
+## Overview
 
-## Python Environment with uv
+<p align="center">
+  <img src="development/figures/medix_pipeline_paper.svg" alt="Medix pipeline" width="100%">
+  <br><em>Prepared once (top): transcripts, chunk embeddings and the selector. Per question (bottom): safety
+  filter, video search, moment finding, source selection and the confidence gate, then a grounded answer
+  with the clip.</em>
+</p>
 
-- [uv](https://docs.astral.sh/uv/) manages Python, the project environment, dependencies, and the lockfile.
-- A server-side ASU Research Computing Voyager key for Qwen text generation and image observations.
-- FFmpeg for extracting timestamp-bounded evidence clips.
+| | Typical video RAG | Medix |
+|---|---|---|
+| **Which video** | Top search hit | Learned selector over a 20-video pool, trained on 2,710 questions |
+| **Which moment** | Whole video or a fixed window | Transcript windows ranked against the question; clip cut at cue boundaries |
+| **What it says** | Whatever the model writes | Each claim checked against the cited cues or a dated medical reference |
+| **When unsure** | Answers anyway | Confidence gate: warns, or abstains and names the two closest videos |
+| **Emergencies** | Same path as any question | Safety filter: how-to first aid is answered with an emergency notice; acute emergencies get only the notice to call emergency services |
 
-Create or update the environment exactly from `uv.lock`:
+---
+
+## Results
+
+Share of questions whose chosen video is the reference video (MedVidQA, 2,710 train / 145 validation
+questions; train numbers are out of fold). All methods see the same candidates.
+
+| Method | Train | Val |
+|---|---:|---:|
+| Search, first result | 52.7 | 56.6 |
+| BM25 (title + transcript), first result | 55.6 | 57.9 |
+| MiniLM reranker, fine-tuned | 55.9 | 56.6 |
+| Selector with stock reranker (v1) | 56.6 | 58.6 |
+| **Selector with fine-tuned reranker (v2)** | **61.3** | **65.5** |
+
+With the confidence gate at τ = 0.9928 (chosen on train so that, with 90% confidence, at most 10% of
+confident answers cite the wrong video), Medix is confident on 35% of validation questions and right on
+92.2% of those (95% CI 81.5–96.9%). Ablations, calibration and significance tests are in
+`development/evaluation/` (see [Reproducing the experiments](#reproducing-the-experiments)).
+
+---
+
+## Quick Start
+
+### Requirements
+
+- [uv](https://docs.astral.sh/uv/) (manages Python 3.12 and the locked environment)
+- Node 22+ with `corepack` (pnpm 10) for the frontend
+- FFmpeg for cutting evidence clips
+- An ASU Research Computing Voyager key for Qwen text and vision models (`ASU_RC_API_KEY`)
+
+### Installation
 
 ```bash
-uv sync --frozen --group dev
+git clone https://github.com/YB-Yottabyte/Medix.git
+cd Medix
+
+uv sync --frozen --group dev                  # backend + dev tools
+uv sync --frozen --extra speech --group dev   # optional: local Kokoro speech for Listen
 ```
 
-Do not manually activate `.venv` or use `pip install` for this project. Prefix Python tools with
-`uv run`; uv selects the version in `.python-version` and maintains the environment automatically.
-
-Copy the tracked example to a local `backend/config.yaml`. The local file is intentionally gitignored.
+Create the private config files (both are gitignored):
 
 ```bash
 cp backend/config.example.yaml backend/config.yaml
+cp backend/.env.example backend/.env          # then set ASU_RC_API_KEY
 ```
 
-Use `research_pipeline.answer_model: structured_voyager` and `MEDIX_VISION_PROVIDER=voyager`.
-Copy `backend/.env.example` to `backend/.env` only for a new setup; preserve existing local credentials.
-Set `ASU_RC_API_KEY` in that private file. The model defaults to `qwen35-27b`.
-
-The extractive, Ollama, and Sol answer modes remain optional research baselines.
-Groq and CreateAI connectors have been retired; Qdrant is not required.
-
-Spoken responses use the optional local Kokoro-82M runtime. Install it with
-`uv sync --frozen --extra speech --group dev` before using Listen. The first Listen request
-downloads and caches approximately 363 MB of model and voice files; subsequent
-requests reuse that cache. Optional speech settings are `KOKORO_VOICE`
-(default `af_heart`), `KOKORO_LANG_CODE` (default `a`, American English), and
-`KOKORO_SPEED` (default `1.0`). No hosted speech API key is required.
-
-## Prepare The Retrieval Data
-
-The canonical pipeline uses `data/medvidqa_video_catalog.json`, containing one
-label-free title-and-author document per video. It embeds these documents at
-startup and ranks them in memory using semantic similarity and lexical overlap.
-No separate vector database is required. The live API additionally searches short cached transcript passages,
-using question-term coverage and semantic similarity so a related title does not hide a passage
-that directly answers the question. Image observations remain secondary retrieval context.
-Live localization examines at most two transcript-ranked windows per candidate; after an
-unsupported answer, it may try one other already-scored source. Citation/support validation
-remains required. The benchmark factory defaults and recorded research outputs are unchanged.
-
-Rebuild the catalog when needed:
+### Run the backend
 
 ```bash
-uv run python -m development.scripts.build_video_catalog
-```
-
-Grounded answers also require cached transcripts and locally available videos.
-See [development/evaluation/README.md](development/evaluation/README.md) for resource preparation.
-When `research_pipeline.supported_collection_only` is enabled, the runtime uses
-`data/supported_video_collection.json` to restrict retrieval to supported videos.
-
-## Start The FastAPI Service
-
-After `backend/config.yaml`, the video catalog, evidence resources, and configured answer model are ready:
-
-```bash
-uv run --env-file backend/.env --no-sync python app.py
-```
-
-By default the local development config above serves the app at:
-
-```text
-http://localhost:5001
-```
-
-Health check:
-
-```bash
+uv run --env-file backend/.env --no-sync python -m backend.app
 curl http://localhost:5001/api/health
 ```
 
-Interactive API documentation is available at `http://localhost:5001/docs`.
+Interactive API docs are at `http://localhost:5001/docs`. Grounded answers need cached transcripts and
+videos; see [development/evaluation/README.md](development/evaluation/README.md) for preparing them.
+Without them the API starts in a degraded state and abstains.
 
-## FastAPI Routes
+### Run the frontend
 
-- `GET /` describes the canonical API.
-- `GET /api/health` reports canonical-pipeline readiness.
-- `POST /api/query` returns a grounded answer or abstention with video, clip,
-  timestamps, transcript citations, confidence, and evidence-bundle provenance.
-- `POST /api/v2/query` is a temporary compatibility alias for `/api/query`.
-- `POST /api/multimodal/query` adds validated image context to evidence retrieval.
-- `POST /api/tts` generates a 24 kHz WAV response locally with Kokoro.
-- `GET /api/artifacts/{path}` serves generated clip and evidence artifacts.
-- `GET /api/v2/artifacts/{path}` is a temporary compatibility alias.
+```bash
+cd frontend
+cp .env.example .env.local                    # keep MEDIX_API_URL=http://127.0.0.1:5001
+corepack pnpm install --frozen-lockfile
+corepack pnpm db:migrate
+corepack pnpm dev
+```
 
-Example text request:
+### Ask a question
 
 ```bash
 curl -X POST http://localhost:5001/api/query \
@@ -146,196 +129,191 @@ curl -X POST http://localhost:5001/api/query \
   -d '{"query":"How to perform CPR on a child?"}'
 ```
 
-## Data And Utility Scripts
+The response contains the answer or an abstention, the chosen video, clip and timestamps, transcript
+citations, a confidence value, `low_confidence` when the gate applies, and the evidence-bundle id.
 
-- `development/scripts/clean_medvidqa.py` cleans `MedVidQA/train.json`, `val.json`, and `test.json`.
-- `development/scripts/verify_all_videos.py` checks all unique MedVidQA videos and writes complete verified data files.
-- `development/scripts/update_system.py` swaps in the complete verified dataset and clears old generated embeddings.
-- `development/scripts/build_database.py` creates local pickle and NumPy embedding cache files.
+---
 
-## Frontend Folder
+## Key Components
 
-`frontend/` contains a Next.js chatbot app using Next.js, React, the AI SDK, Auth.js, Drizzle, Postgres, Redis, and Playwright. Its shared `lib/` layer includes model configuration, database access, typed chat data, prompts, rate limiting, and artifact support.
-
-The `searchProcedure` AI SDK tool connects the chat experience to `/api/query`
-and renders the canonical grounded answer, extracted clip, timestamps, transcript
-citations, safety disposition, and evidence-bundle identifier. Image uploads use `/api/multimodal/query`: validated image observations refine retrieval,
-while the original question and retrieved transcript remain the basis for the answer.
-Greetings and Medix capability questions bypass procedure retrieval.
-
-Configure the frontend:
-
-```bash
-cd frontend
-cp .env.example .env.local
-pnpm install --frozen-lockfile
-```
-
-Set the required service credentials in `.env.local`. Keep `MEDIX_API_URL=http://127.0.0.1:5001` when both applications run locally. `LOCAL_AUTH_BYPASS=true` is an optional development-only convenience and still requires migrated Postgres tables; it cannot activate in production.
-
-Run the database migration and development server:
-
-```bash
-pnpm db:migrate
-pnpm dev
-```
-
-Frontend verification:
-
-```bash
-pnpm exec biome check .
-pnpm exec tsc --noEmit
-pnpm test:unit
-pnpm build
-pnpm test
-```
-
-## Medical chat response composition
-
-The FastAPI service still retrieves/localizes video evidence and applies its existing safety
-and grounding gates. The frontend's `lib/ai/medical-follow-up.ts` then composes and verifies
-the chat answer; changing only the general chat prompt does not change this path.
-
-This response layer uses question-dependent budgets rather than a fixed two-step template.
-It keeps video cues and checked medical references separate. `medical-knowledge.ts` contains
-small, dated summaries from NHS and St John Ambulance with explicit topic/scope restrictions.
-These are supplementary sources, not a comprehensive medical knowledge base or unrestricted
-model memory. Entries stop being eligible after 180 days and need a new source check before
-updating their dates. No request-time web search or additional provider is introduced.
-
-Every initial question and follow-up first selects a minimal, directly relevant set of video
-cues. Generation uses those cues and applicable medical references as separate evidence types.
-A second model pass checks each claim's exact support, relevance, source scope and completeness.
-An incomplete draft gets at most one generation/verification repair; failed repairs retain a
-previously verified partial answer. Individual medical references are checked separately before
-joint-source alternatives, allowing redundant citations to be removed without losing support.
-Only video-supported claims get clickable timestamps; reference-supported guidance gets compact
-numbered links and one deduplicated source list. Unsupported quantities and critical actions
-receive an additional deterministic check.
-
-Video demonstrations are optional and require directly relevant, complete playable cues. The
-frontend does not attach the full transcript merely because its topic broadly matches. Native
-clip playback seeks to selected moments, skips unrelated gaps and pauses at the last selected
-boundary. Timestamp labels remain readable while seek coordinates retain fractional seconds.
-Live backend localization includes full transcript cue boundaries; benchmark window definitions
-remain unchanged. Passage retrieval combines lexical and semantic signals within each passage
-before selecting a video's score.
-
-Conversation history and the original medical situation resolve follow-ups, including those
-whose preceding answer used references without a video. Failed-check questions receive an
-appropriate action budget rather than the brief factual-answer budget. Images supply bounded,
-unverified object/action context; they do not establish medical findings. New image requests
-preserve history while retrieving fresh evidence. A photo without a question gets one useful
-clarification. Latest-turn emergency checks still apply when reusing prior evidence.
-
-Verification is not clinical review. The reference library currently covers ordinary bandages,
-cuts/bleeding, injury warning signs and thermal burns; other topics depend on available video evidence and the existing
-limitation/safety behavior. No training or fine-tuning was performed. No comprehensive medical
-retrieval service or request-time web search is introduced.
-
-```bash
-cd frontend
-pnpm run test:unit
-pnpm exec tsc --noEmit
-pnpm exec tsx tests/eval/medical-response-eval.ts --live
-MEDIX_EVAL_SOURCE=../development/evaluation/results/response-pipeline-2026-10-15/source.json \
-MEDIX_EVAL_OUTPUT=/tmp/medix-conversation-replay.json \
-MEDIX_EVAL_ARM=after pnpm exec tsx tests/eval/conversation-response-eval.ts
-```
-
-The four-scenario live comparison holds cached transcripts and the current verifier constant,
-comparing former transcript-only generator instructions with the revised generator. The separate
-five-turn replay compares a captured pre-change implementation run against the revised pipeline
-using identical backend evidence. Merely setting `MEDIX_EVAL_ARM=before` does not restore old code.
-Both require existing Voyager credentials. The dated report and raw responses under
-`development/evaluation/results/response-pipeline-2026-10-15/` record methods and limitations;
-coverage probes and source checks cannot certify medical accuracy.
-
-## Quality Checks
-
-Backend linting and formatting use Ruff:
-
-```bash
-uv run ruff check --config pyproject.toml .
-uv run ruff format --config pyproject.toml --check .
-```
-
-Frontend checks are configured in `frontend/package.json`:
-
-```bash
-cd frontend
-pnpm exec biome check .
-pnpm exec tsc --noEmit
-```
-
-## Current Startup Notes
-
-The canonical runtime builds its video embeddings in memory at startup. Generated transcript, video, model, and evidence artifacts are ignored. If required configuration, catalog files, or models are unavailable, `/api/health` reports `degraded` and query requests return HTTP 503. Missing evidence for a selected video produces an abstention.
-
-Use `MEDIX_VISION_PROVIDER=disabled` for a text-only backend. With Voyager selected, a missing `ASU_RC_API_KEY` prevents initialization. Cached transcripts and videos are still needed: a reachable inference service does not replace the evidence collection.
-
-For a Sol backend tunneled to Mac port 5002, set the frontend `MEDIX_API_URL=http://127.0.0.1:5002` and restart the frontend. The tunnel must target the compute node of the currently running Slurm job.
-
-### Video selection
-
-Medix picks the video among the top five as `w × search score + (1 − w) × moment score`. Defaults were
-chosen on the 2,710 training questions with `development/evaluation/measure_selection.py`:
-
-| Setting | Default | Notes |
+| Component | Location | Role |
 |---|---|---|
-| `MEDIX_SELECTION_RETRIEVAL_WEIGHT` | `0.8` | +1.7 points right video vs. the old 0.5 (p = 0.001) |
-| `MEDIX_CLIP_RERANK` | `off` | CLIP changed 21 of 2,710 choices (no clear difference) for ~0.9 s per question |
-| `MEDIX_SOURCE_SELECTOR` | `off` | `on` (or a model path): a learned selector picks among the top 30 using search, transcript-window and cross-encoder scores. `on` loads v2 (`backend/selection/source_selector_v2.json`), whose MiniLM cross-encoder was fine-tuned on MedVidQA train: right video 61.3% on train (cross-validated) and 65.5% on validation, vs. 56.6% / 58.6% for v1 (+4.7, p < 0.001; +6.9, p = 0.002). Its weights are not in git: put them in `data/models/medvidqa-reranker-minilm-v1` (see below). v1 (stock MiniLM): `MEDIX_SOURCE_SELECTOR=backend/selection/source_selector_v1.json`. Needs `MEDIX_CLIP_RERANK=off` |
-| `MEDIX_CONFIDENCE_GATE` | `off` | `on` (or a number): flags picks below the selector-confidence cutoff stored with the selector (see the mode below). v2 cutoff 0.9928, chosen on train with Learn-then-Test so that, with 90% confidence, at most 10% of confident answers cite the wrong video: 29% of train questions are confident (91.8% right), 35% of validation (92.2% right, 95% CI 81.5-96.9%). Chosen with `development/evaluation/gate_guarantee.py` |
-| `MEDIX_CONFIDENCE_GATE_MODE` | `warn` | `warn`: every question is still answered; below the cutoff the reply starts with a caution naming another close match, and the API sets `low_confidence: true` (train: 73% of answers flagged, 44% of those right; unflagged 90% right). `abstain`: below the cutoff no clip is shown; Medix says it is not sure and names the two closest videos |
+| API | `backend/api/`, `backend/application.py` | FastAPI routes, schemas, token auth, request limits |
+| Pipeline | `backend/services/`, `backend/research_pipeline.py` | Orchestrates search → moment → selection → answer |
+| Video search | `backend/video_retrieval/` | Title and transcript-passage retrieval over the catalog |
+| Moment finding | `backend/temporal_localization/` | Ranks transcript windows; optional CLIP check |
+| Source selector | `backend/selection/` | Learned selector (v1, v2) and confidence gate |
+| Evidence | `backend/evidence/`, `backend/video_processing/` | Evidence bundles and clip extraction |
+| Generation | `backend/generation/` | Structured Voyager generation and support validation |
+| Integrations | `backend/adapters/` | Model, transcript, speech and storage providers |
+| Chat answers | `frontend/lib/ai/` | Response composition, claim checking, medical references |
+| Web app | `frontend/app/`, `frontend/components/` | Next.js chat, clips, voice and docs pages |
 
-The fine-tuned reranker for selector v2 comes from the Sol run of
-`development/evaluation/finetune_reranker.sbatch` (`data/performance/finetune-v1/models/ms-marco-MiniLM-L-6-v2`).
-Copy that folder to `data/models/medvidqa-reranker-minilm-v1`; without it, `MEDIX_SOURCE_SELECTOR=on` reports
-where the model is missing at startup.
+### API routes
 
-The 3,010-question run reported in the paper used `MEDIX_SELECTION_RETRIEVAL_WEIGHT=0.5 MEDIX_CLIP_RERANK=on`.
-`MEDIX_CLIP_RERANK` controls the CLIP model; `MEDIX_CLIP_MODE` is unrelated and schedules encoding of the evidence video clip.
-`/api/health` reports the values in effect under `canonical_pipeline.effective`.
+| Route | Purpose |
+|---|---|
+| `GET /api/health` | Pipeline status and the settings in effect |
+| `GET /api/ready` | Readiness probe: 503 until models are loaded |
+| `POST /api/query` | Grounded answer or abstention for a text question |
+| `POST /api/multimodal/query` | Same, with a validated image observation as extra retrieval context |
+| `POST /api/tts` | 24 kHz WAV from local Kokoro speech |
+| `GET /api/artifacts/{path}` | Generated clips and evidence artifacts |
 
-## License
+---
 
-This repository includes an Apache 2.0 license in `LICENSE`.
+## Configuration
 
-## Development tools
+Video selection is set with environment variables. Defaults were chosen on the training questions.
 
-Run resource tools from the project root, for example:
-`uv run --no-sync python -m development.scripts.build_video_catalog`.
-Submit the Sol backend with `sbatch backend/medix_live_backend.sbatch`.
-Backend regression tests now live in `development/tests/`. Older operations jobs
-and unused reference assets are not required to run Medix. See
-[development/README.md](development/README.md) for the remaining supporting files.
+| Setting | Default | Effect |
+|---|---|---|
+| `MEDIX_SELECTION_RETRIEVAL_WEIGHT` | `0.8` | Weight of the search score against the moment score when the selector is off |
+| `MEDIX_CLIP_RERANK` | `off` | CLIP image check; changed 21 of 2,710 choices for ~0.9 s per question |
+| `MEDIX_SOURCE_SELECTOR` | `off` | `on` loads selector v2 (`backend/selection/source_selector_v2.json`); a path loads another selector. Needs `MEDIX_CLIP_RERANK=off` |
+| `MEDIX_CONFIDENCE_GATE` | `off` | `on` uses the selector's stored cutoff (v2: 0.9928, Learn-then-Test); a number sets it directly |
+| `MEDIX_CONFIDENCE_GATE_MODE` | `warn` | `warn`: answer with a caution and set `low_confidence`. `abstain`: show no clip and name the two closest videos |
 
-## Production deployment
+Selector v2 needs its fine-tuned reranker, which is not in git. Copy the output of
+`development/evaluation/finetune_reranker.sbatch` to `data/models/medvidqa-reranker-minilm-v1`; if it is
+missing, startup reports where it was expected. `/api/health` shows the values in effect under
+`canonical_pipeline.effective`.
 
-Medix can run on Render as a Node web service plus a private Python container,
-with PostgreSQL, provider credentials, and persistent evidence storage. GitHub
-Pages is not an application host. See [the deployment guide](development/docs/DEPLOYMENT.md)
-for exact commands, environment variables, private clip delivery, health/readiness,
-and deployment limitations. No cloud resources are created by this repository.
+Other settings: `MEDIX_VISION_PROVIDER` (`voyager` or `disabled`), `MEDIX_API_TOKEN` (shared secret
+between frontend and backend), `MEDIX_SAFETY_POLICY` (`v2` default, `v1` reproduces the original refusals), and `KOKORO_VOICE`, `KOKORO_LANG_CODE`, `KOKORO_SPEED` for speech.
 
-## Test the complete project
+---
+
+## Reproducing the Experiments
+
+The selection experiments run on cached features from the full MedVidQA collection (produced on the Sol
+cluster with the `.sbatch` jobs in `development/evaluation/`). Each script prints its options with `--help`.
+
+| Step | Script |
+|---|---|
+| Score candidates per question | `measure_selection.py` |
+| Fine-tune the MiniLM reranker | `finetune_reranker.py` (`finetune_reranker.sbatch`) |
+| Train and compare selectors | `learn_selector.py` |
+| BM25 baseline | `bm25_baseline.py` |
+| Ablations | `selector_ablations.py` |
+| Gate threshold, guarantee and calibration | `gate_guarantee.py` |
+| Paired significance tests | `paired_stats.py` |
 
 ```bash
-uv sync --frozen --group dev
+uv run --no-sync python development/evaluation/gate_guarantee.py --help
+```
+
+Frozen outputs live under `development/evaluation/results/`. Dataset cleaning and resource recovery
+scripts are in `development/scripts/`.
+
+---
+
+## Project Structure
+
+```text
+Medix/
+├── backend/            # FastAPI service and the evidence pipeline
+│   ├── api/            # routes, schemas, security
+│   ├── selection/      # learned selector and confidence gate
+│   └── ...             # retrieval, localization, evidence, generation, adapters
+├── frontend/           # Next.js chat app (AI SDK, Auth.js, Drizzle, Postgres)
+├── data/               # video catalog and supported-video collection
+├── MedVidQA/           # source dataset (train / val / test)
+├── development/
+│   ├── evaluation/     # experiments, Sol jobs, frozen results
+│   ├── figures/        # pipeline figures and their builders
+│   ├── scripts/        # dataset and resource preparation
+│   ├── tests/          # backend tests
+│   └── docs/           # architecture, deployment, research notes
+├── Dockerfile          # backend container image
+├── vercel.json         # Vercel services: container API + Next.js frontend
+└── pyproject.toml      # Python dependencies and tool settings (uv.lock pins them)
+```
+
+---
+
+## FAQ
+
+<details>
+<summary><b>How do I run all the checks that CI runs?</b></summary>
+
+```bash
 uv run --frozen ruff check .
 uv run --frozen ruff format --check .
 uv run --frozen python -m pytest
 cd frontend
-corepack pnpm install --frozen-lockfile
 corepack pnpm exec biome check .
 corepack pnpm typecheck
 corepack pnpm test:unit
 corepack pnpm build
 ```
 
-CI additionally runs migrations against a fresh PostgreSQL instance and builds
-the backend image. Model weights, private environment files, request logs,
-generated research caches, and runtime databases are excluded from Git. Original
-research notes and dataset files are preserved; build/test tooling lives under
-`development/` and application code under `frontend/` and `backend/`.
+CI also runs database migrations against a fresh Postgres, audits dependencies and builds the backend
+image.
+</details>
+
+<details>
+<summary><b>How is the chat answer built and checked?</b></summary>
+
+The backend finds and localizes the video evidence and applies its safety and grounding gates. The
+frontend (`frontend/lib/ai/medical-follow-up.ts`) then picks a minimal set of relevant video cues, writes
+the answer from those cues and from small, dated NHS and St John Ambulance summaries
+(`medical-knowledge.ts`), and runs a second model pass that checks each claim's support, scope and
+completeness. An incomplete draft gets at most one repair. Only video-supported claims get clickable
+timestamps. Verification is not clinical review, and the reference library covers only bandages,
+cuts and bleeding, injury warning signs and thermal burns.
+</details>
+
+<details>
+<summary><b>What happens without the Voyager key or the video files?</b></summary>
+
+With `MEDIX_VISION_PROVIDER=disabled` the backend runs text-only. Without `ASU_RC_API_KEY`, Voyager
+generation cannot start. Missing catalogs or models put `/api/health` in `degraded` and queries return
+HTTP 503; missing evidence for a chosen video produces an abstention.
+</details>
+
+<details>
+<summary><b>How do I run the backend on Sol?</b></summary>
+
+Submit `sbatch backend/medix_live_backend.sbatch`, tunnel the compute node to a local port (for example
+5002), and set the frontend's `MEDIX_API_URL=http://127.0.0.1:5002`.
+</details>
+
+<details>
+<summary><b>How is it deployed?</b></summary>
+
+Vercel runs the backend container from the root `Dockerfile` and the Next.js frontend as two services
+(`vercel.json`). Render is supported through `backend/config.render.yaml`. See
+[development/docs/DEPLOYMENT.md](development/docs/DEPLOYMENT.md).
+</details>
+
+---
+
+## Citation
+
+If Medix is useful in your work, please cite the repository:
+
+```bibtex
+@software{medix2026,
+  title  = {Medix: Evidence-Grounded Answers from Medical How-To Videos},
+  author = {Kukunuri, Sai Rithwik},
+  year   = {2026},
+  url    = {https://github.com/YB-Yottabyte/Medix}
+}
+```
+
+---
+
+## Acknowledgements
+
+Medix uses the [MedVidQA](https://github.com/deepaknlp/MedVidQACL) dataset and TREC 2024 MedVidQA
+judgments, the [Vercel Chatbot](https://github.com/vercel/chatbot) template for the frontend
+(Apache 2.0, see `frontend/LICENSE`), [Sentence-Transformers](https://www.sbert.net/) models,
+[Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) for speech, and ASU Research Computing
+(Sol and Voyager). Each keeps its own license.
+
+---
+
+## License
+
+Released under the [Apache 2.0 License](LICENSE).
