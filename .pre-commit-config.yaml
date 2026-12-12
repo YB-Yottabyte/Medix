@@ -20,7 +20,7 @@ repos:
         exclude: "^frontend/pnpm-lock\\.yaml$"
       - id: check-yaml
       - id: check-json
-        exclude: "^frontend/tsconfig\\.json$|^frontend/components\\.json$|^frontend/biome\\.jsonc$|^frontend/vercel\\.json$|^frontend/vercel-template\\.json$"
+        exclude: "^frontend/tsconfig\\.json$|^frontend/components\\.json$|^frontend/biome\\.jsonc$|^frontend/vercel\\.json$"
       - id: check-toml
       - id: check-merge-conflict
       - id: check-added-large-files

@@ -52,7 +52,7 @@ The major responsibilities are:
 - `backend.adapters` owns model providers, local cache loading, transcript
   access, and response generation.
 
-The root `app.py` is the only compatibility entrypoint. Integrations that previously lived in
+`python -m backend.app` starts the service. Integrations that previously lived in
 separate `models` and `database` trees are consolidated under `backend/adapters`.
 
 ## Startup and Degraded Operation
