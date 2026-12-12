@@ -50,8 +50,7 @@ def main() -> None:
             print(f"[{index}/21] {video_id}: existing record preserved", flush=True)
             continue
         url = f"https://www.youtube.com/watch?v={video_id}"
-        command = [
-            *UVX,
+        command = UVX + [  # noqa: RUF005
             "--ignore-config",
             "--no-cache-dir",
             "--no-playlist",

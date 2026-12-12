@@ -9,12 +9,9 @@ import platform
 import shutil
 import subprocess
 from datetime import datetime, timezone
-from typing import TYPE_CHECKING
+from pathlib import Path  # noqa: TC003
 
 from development.scripts.recover_medvidqa_videos import ROOT
-
-if TYPE_CHECKING:
-    from pathlib import Path
 
 WEEK1 = ROOT / "development/evaluation/results/week1"
 PHASE1 = WEEK1 / "2026-09-24"

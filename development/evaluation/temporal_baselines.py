@@ -23,7 +23,7 @@ class RandomModeLocalizer:
         if answer_duration_seconds <= 0:
             raise ValueError("answer_duration_seconds must be positive")
         self.answer_duration_seconds = answer_duration_seconds
-        self._random = random.Random(seed)  # noqa: S311 - deterministic benchmark baseline
+        self._random = random.Random(seed)
 
     def localize(self, request: LocalizationRequest) -> TemporalSegment:
         duration = min(self.answer_duration_seconds, request.duration_seconds)
@@ -44,7 +44,7 @@ class RandomGuessLocalizer:
     model_name = "random-guess"
 
     def __init__(self, *, seed: int):
-        self._random = random.Random(seed)  # noqa: S311 - deterministic benchmark baseline
+        self._random = random.Random(seed)
 
     def localize(self, request: LocalizationRequest) -> TemporalSegment:
         first = self._random.uniform(0.0, request.duration_seconds)

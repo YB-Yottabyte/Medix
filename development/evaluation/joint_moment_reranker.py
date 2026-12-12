@@ -182,7 +182,7 @@ def build_pairwise_training_examples(
         for token in tokens:
             token_to_videos[token].add(video_id)
 
-    generator = random.Random(seed)  # noqa: S311 - deterministic experiment sampling
+    generator = random.Random(seed)
     pairs = []
     skipped = []
     missing_transcript_count = 0
