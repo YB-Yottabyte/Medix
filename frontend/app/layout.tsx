@@ -9,13 +9,9 @@ import { isClerkConfigured } from "@/lib/auth/config";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("http://localhost:3000"),
+  title: "MedVidQA",
   description: "Multimodal medical video question answering assistant.",
-  metadataBase: new URL(
-    process.env.RENDER_EXTERNAL_URL ??
-      process.env.NEXT_PUBLIC_APP_URL ??
-      "http://localhost:3000"
-  ),
-  title: "Medix",
 };
 
 export const viewport = {
@@ -23,14 +19,14 @@ export const viewport = {
 };
 
 const geistSans = Geist({
-  display: "swap",
   subsets: ["latin"],
+  display: "swap",
   variable: "--font-geist-sans",
 });
 
 const geistMono = Geist_Mono({
-  display: "swap",
   subsets: ["latin"],
+  display: "swap",
   variable: "--font-geist-mono",
 });
 

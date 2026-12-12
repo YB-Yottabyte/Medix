@@ -4,11 +4,11 @@ const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 export const authConfig = {
   basePath: "/api/auth",
-  callbacks: {},
+  trustHost: true,
   pages: {
-    newUser: `${base}/`,
     signIn: `${base}/login`,
+    newUser: `${base}/`,
   },
   providers: [],
-  trustHost: true,
+  callbacks: {},
 } satisfies NextAuthConfig;

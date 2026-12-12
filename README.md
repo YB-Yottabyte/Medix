@@ -276,6 +276,28 @@ Use `MEDIX_VISION_PROVIDER=disabled` for a text-only backend. With Voyager selec
 
 For a Sol backend tunneled to Mac port 5002, set the frontend `MEDIX_API_URL=http://127.0.0.1:5002` and restart the frontend. The tunnel must target the compute node of the currently running Slurm job.
 
+### Video selection
+
+Medix picks the video among the top five as `w × search score + (1 − w) × moment score`. Defaults were
+chosen on the 2,710 training questions with `development/evaluation/measure_selection.py`:
+
+| Setting | Default | Notes |
+|---|---|---|
+| `MEDIX_SELECTION_RETRIEVAL_WEIGHT` | `0.8` | +1.7 points right video vs. the old 0.5 (p = 0.001) |
+| `MEDIX_CLIP_RERANK` | `off` | CLIP changed 21 of 2,710 choices (no clear difference) for ~0.9 s per question |
+| `MEDIX_SOURCE_SELECTOR` | `off` | `on` (or a model path): a learned selector picks among the top 30 using search, transcript-window and cross-encoder scores. `on` loads v2 (`backend/selection/source_selector_v2.json`), whose MiniLM cross-encoder was fine-tuned on MedVidQA train: right video 61.3% on train (cross-validated) and 65.5% on validation, vs. 56.6% / 58.6% for v1 (+4.7, p < 0.001; +6.9, p = 0.002). Its weights are not in git: put them in `data/models/medvidqa-reranker-minilm-v1` (see below). v1 (stock MiniLM): `MEDIX_SOURCE_SELECTOR=backend/selection/source_selector_v1.json`. Needs `MEDIX_CLIP_RERANK=off` |
+| `MEDIX_CONFIDENCE_GATE` | `off` | `on` (or a number): flags picks below the selector-confidence cutoff stored with the selector (see the mode below). v2 cutoff 0.9928, chosen on train with Learn-then-Test so that, with 90% confidence, at most 10% of confident answers cite the wrong video: 29% of train questions are confident (91.8% right), 35% of validation (92.2% right, 95% CI 81.5-96.9%). Chosen with `development/evaluation/gate_guarantee.py` |
+| `MEDIX_CONFIDENCE_GATE_MODE` | `warn` | `warn`: every question is still answered; below the cutoff the reply starts with a caution naming another close match, and the API sets `low_confidence: true` (train: 73% of answers flagged, 44% of those right; unflagged 90% right). `abstain`: below the cutoff no clip is shown; Medix says it is not sure and names the two closest videos |
+
+The fine-tuned reranker for selector v2 comes from the Sol run of
+`development/evaluation/finetune_reranker.sbatch` (`data/performance/finetune-v1/models/ms-marco-MiniLM-L-6-v2`).
+Copy that folder to `data/models/medvidqa-reranker-minilm-v1`; without it, `MEDIX_SOURCE_SELECTOR=on` reports
+where the model is missing at startup.
+
+The 3,010-question run reported in the paper used `MEDIX_SELECTION_RETRIEVAL_WEIGHT=0.5 MEDIX_CLIP_RERANK=on`.
+`MEDIX_CLIP_RERANK` controls the CLIP model; `MEDIX_CLIP_MODE` is unrelated and schedules encoding of the evidence video clip.
+`/api/health` reports the values in effect under `canonical_pipeline.effective`.
+
 ## License
 
 This repository includes an Apache 2.0 license in `LICENSE`.

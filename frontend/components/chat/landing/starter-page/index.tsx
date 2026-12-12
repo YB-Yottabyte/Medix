@@ -11,10 +11,16 @@ import { StarterPageFooter } from "./footer";
 import { HeroHeader } from "./hero-header";
 import { HeroSection } from "./hero-section";
 
+// Avoid the cinematic loading delay during local development.
+// Set NEXT_PUBLIC_PLAY_BRAND_INTRO=true to preview it locally.
+const playBrandIntro =
+  process.env.NODE_ENV !== "development" ||
+  process.env.NEXT_PUBLIC_PLAY_BRAND_INTRO === "true";
+
 export function StarterPage() {
   const router = useRouter();
   const prefersReducedMotion = useReducedMotion();
-  const [introComplete, setIntroComplete] = useState(false);
+  const [introComplete, setIntroComplete] = useState(!playBrandIntro);
   const [prompt, setPrompt] = useState("");
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const [typedPlaceholder, setTypedPlaceholder] = useState("");
@@ -60,12 +66,14 @@ export function StarterPage() {
 
   return (
     <>
-      <BrandIntro onComplete={() => setIntroComplete(true)} />
+      {playBrandIntro && (
+        <BrandIntro onComplete={() => setIntroComplete(true)} />
+      )}
       {introComplete && <HeroHeader />}
       <motion.main
         animate={{ opacity: introComplete ? 1 : 0, y: introComplete ? 0 : 12 }}
         className="relative min-h-dvh overflow-x-clip bg-[#f5f5f5] text-foreground"
-        initial={{ opacity: 0, y: 12 }}
+        initial={introComplete ? false : { opacity: 0, y: 12 }}
         transition={{
           delay: introComplete ? 0.05 : 0,
           duration: 0.62,

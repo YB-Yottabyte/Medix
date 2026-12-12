@@ -202,7 +202,8 @@ def transcribe_one(asr: Any, video_id: str, media: Path, gpu_name: str, torch_ve
             if end <= start:
                 continue
             cues.append({"start": start, "duration": end - start, "text": text})
-        _validate_cues(cues)
+        if not cues:
+            raise ValueError("ASR returned no non-empty timestamped cues")  # noqa: TRY301
         output = ASR_CACHE / f"{video_id}.json"
         write_json_atomic(output, cues)
         record = {
@@ -277,11 +278,6 @@ def main() -> None:
         print(json.dumps(status(), sort_keys=True))
     else:
         run(args.limit)
-
-
-def _validate_cues(cues):
-    if not cues:
-        raise ValueError("ASR returned no non-empty timestamped cues")
 
 
 if __name__ == "__main__":

@@ -109,7 +109,7 @@ export function PureMessageActions({
   }
 
   return (
-    <Actions className="mt-0.5 -ml-1 text-muted-foreground/60">
+    <Actions className="-ml-1 mt-0.5 text-muted-foreground/60">
       <Action
         className="size-8 rounded-lg hover:bg-muted hover:text-foreground"
         onClick={handleCopy}

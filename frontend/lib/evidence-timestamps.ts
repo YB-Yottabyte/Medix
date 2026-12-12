@@ -55,7 +55,7 @@ export function mapCitationsToClip(
       duration
     );
 
-    return { ...citation, clipEndSeconds, clipStartSeconds };
+    return { ...citation, clipStartSeconds, clipEndSeconds };
   });
 }
 
@@ -176,7 +176,7 @@ export function parseTimestampCitationHref(href?: string) {
   if (!(Number.isFinite(start) && Number.isFinite(end))) {
     return null;
   }
-  return { endSeconds: Math.max(start, end), startSeconds: start };
+  return { startSeconds: start, endSeconds: Math.max(start, end) };
 }
 
 const MOMENT_TITLE_RULES: [RegExp, string][] = [
@@ -297,7 +297,7 @@ export function relevantPlaybackRanges(citations: PlaybackCitation[]) {
     if (last && cue.clipStartSeconds <= last.end + 0.05) {
       last.end = Math.max(last.end, cue.clipEndSeconds);
     } else {
-      ranges.push({ end: cue.clipEndSeconds, start: cue.clipStartSeconds });
+      ranges.push({ start: cue.clipStartSeconds, end: cue.clipEndSeconds });
     }
   }
   return ranges;

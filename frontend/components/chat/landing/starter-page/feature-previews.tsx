@@ -2,7 +2,7 @@ import { Play } from "lucide-react";
 
 function WindowBar({ label }: { label: string }) {
   return (
-    <div className="flex h-7 items-center gap-1.5 border-neutral-200 border-b bg-neutral-50 px-3">
+    <div className="flex h-7 items-center gap-1.5 border-b border-neutral-200 bg-neutral-50 px-3">
       <span className="size-1.5 rounded-full bg-neutral-300" />
       <span className="size-1.5 rounded-full bg-neutral-300" />
       <span className="size-1.5 rounded-full bg-neutral-300" />
@@ -28,12 +28,12 @@ export function EvidenceCardPreview() {
                 <div className="h-full w-2/5 bg-primary/60" />
               </div>
             </div>
-            <div className="mt-2 font-medium text-[9px] text-neutral-600">
+            <div className="mt-2 text-[9px] font-medium text-neutral-600">
               Supporting video segment
             </div>
           </div>
-          <div className="border-neutral-100 border-l p-3">
-            <div className="font-medium text-[9px] text-neutral-700">
+          <div className="border-l border-neutral-100 p-3">
+            <div className="text-[9px] font-medium text-neutral-700">
               Transcript references
             </div>
             {[1, 2, 3].map((n) => (
@@ -58,10 +58,10 @@ export function ResearchCardPreview() {
       aria-hidden="true"
       className="medix-card-preview relative mt-4 h-36 shrink-0 overflow-hidden rounded-t-xl border border-indigo-200/60 bg-indigo-50 p-4 pb-0"
     >
-      <div className="min-w-[310px] overflow-hidden rounded-t-lg border border-neutral-200 bg-white shadow-indigo-900/10 shadow-lg">
+      <div className="min-w-[310px] overflow-hidden rounded-t-lg border border-neutral-200 bg-white shadow-lg shadow-indigo-900/10">
         <WindowBar label="Medix documentation · interface preview" />
         <div className="grid grid-cols-[85px_1fr]">
-          <div className="space-y-2 border-neutral-200 border-r bg-neutral-50 p-2 text-[8px] text-neutral-500">
+          <div className="space-y-2 border-r border-neutral-200 bg-neutral-50 p-2 text-[8px] text-neutral-500">
             <div className="rounded bg-primary/10 px-1.5 py-1 text-primary">
               Overview
             </div>
@@ -70,7 +70,7 @@ export function ResearchCardPreview() {
             <div className="px-1.5">Limitations</div>
           </div>
           <div className="p-3">
-            <div className="font-semibold text-[11px] text-neutral-800">
+            <div className="text-[11px] font-semibold text-neutral-800">
               How Medix works
             </div>
             <div className="mt-2 h-1.5 w-full rounded bg-neutral-100" />

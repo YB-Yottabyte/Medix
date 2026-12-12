@@ -73,8 +73,8 @@ const PurePreviewMessage = ({
       {attachmentsFromMessage.map((attachment) => (
         <PreviewAttachment
           attachment={{
-            contentType: attachment.mediaType,
             name: attachment.filename ?? "file",
+            contentType: attachment.mediaType,
             url: attachment.url,
           }}
           key={attachment.url}
@@ -180,11 +180,11 @@ const PurePreviewMessage = ({
                   ? window.dispatchEvent(
                       new CustomEvent("medix:seek-evidence", {
                         detail: {
+                          evidenceBundleId: followUpEvidence.evidenceBundleId,
+                          startSeconds: seconds,
                           endSeconds: followUpEvidence.cues.find(
                             (cue) => cue.startSeconds === seconds
                           )?.endSeconds,
-                          evidenceBundleId: followUpEvidence.evidenceBundleId,
-                          startSeconds: seconds,
                         },
                       })
                     )
@@ -329,18 +329,20 @@ const PurePreviewMessage = ({
 
 export const PreviewMessage = PurePreviewMessage;
 
-export const ThinkingMessage = () => (
-  <div
-    className="group/message w-full"
-    data-role="assistant"
-    data-testid="message-assistant-loading"
-  >
-    <div className="flex items-start">
-      <div className="flex h-[calc(13px*1.65)] items-center text-[13px] leading-[1.65]">
-        <Shimmer className="font-medium" duration={1}>
-          Thinking...
-        </Shimmer>
+export const ThinkingMessage = () => {
+  return (
+    <div
+      className="group/message w-full"
+      data-role="assistant"
+      data-testid="message-assistant-loading"
+    >
+      <div className="flex items-start">
+        <div className="flex h-[calc(13px*1.65)] items-center text-[13px] leading-[1.65]">
+          <Shimmer className="font-medium" duration={1}>
+            Thinking...
+          </Shimmer>
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};

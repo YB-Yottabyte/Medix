@@ -49,8 +49,8 @@ export function ChatShell() {
         return;
       }
       sendMessageRef.current({
-        parts: [{ text, type: "text" }],
         role: "user",
+        parts: [{ type: "text", text }],
       });
     };
     window.addEventListener("medix:ask", handleAsk);
@@ -112,7 +112,7 @@ export function ChatShell() {
 
               <div
                 className={cn(
-                  "fade-in z-20 w-full shrink-0 animate-in duration-300",
+                  "z-20 w-full shrink-0 animate-in fade-in duration-300",
                   showEmptyState
                     ? "pointer-events-none absolute inset-0 flex items-center justify-center px-3 pt-8 sm:px-6"
                     : "sticky bottom-0 bg-background/95 pt-2 pb-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 md:pb-4"
@@ -161,9 +161,9 @@ export function ChatShell() {
                                 setEditingMessage(null);
                                 await submitEditedMessage({
                                   message: msg,
-                                  regenerate,
-                                  setMessages,
                                   text: input,
+                                  setMessages,
+                                  regenerate,
                                 });
                                 setInput("");
                               }

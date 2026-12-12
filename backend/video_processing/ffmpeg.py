@@ -136,6 +136,28 @@ class FFmpegClipExtractor:
         self.repository = repository
         self.ffmpeg_binary = ffmpeg_binary
         self.ffprobe_binary = ffprobe_binary
+        self._source_durations: dict[Path, float] = {}
+
+    @timed("video.clip_preflight")
+    def preflight(self, video_id: str, start_seconds: float, end_seconds: float) -> None:
+        """Run the cheap checks that `extract` would fail on, without encoding.
+
+        Used when encoding is overlapped with generation, so that a candidate whose
+        clip cannot exist is still rejected before any answer is generated from it.
+        """
+        if (
+            not all(math.isfinite(value) for value in (start_seconds, end_seconds))
+            or start_seconds < 0
+            or end_seconds <= start_seconds
+        ):
+            raise ValueError("clip extraction requires a valid interval")
+        source = self.repository.resolve(video_id)
+        duration = self._source_durations.get(source)
+        if duration is None:
+            duration = self._duration(source)
+            self._source_durations[source] = duration
+        if end_seconds > duration + 0.1:
+            raise VideoUnavailableError("Requested clip end exceeds the available video duration")
 
     @timed("video.clip_extract")
     def extract(
@@ -209,7 +231,13 @@ class FFmpegClipExtractor:
                 capture_output=True,
                 timeout=300,
             )
-            self._validate_created_clip(temporary_path, video_id, expected_duration, tolerance)
+            if not temporary_path.is_file() or temporary_path.stat().st_size == 0:
+                raise VideoUnavailableError(f"FFmpeg created no clip for {video_id}")  # noqa: TRY301
+            duration = self._duration(temporary_path)
+            if abs(duration - expected_duration) > tolerance:
+                raise VideoUnavailableError(  # noqa: TRY301
+                    "Extracted clip duration does not match requested timestamps"
+                )
             os.replace(temporary_path, output_path)
         except VideoUnavailableError:
             temporary_path.unlink(missing_ok=True)
@@ -218,16 +246,6 @@ class FFmpegClipExtractor:
             temporary_path.unlink(missing_ok=True)
             raise VideoUnavailableError(f"Could not extract clip for {video_id}") from exc
         return ClipArtifact(output_path, self._duration(output_path))
-
-    def _validate_created_clip(
-        self, path: Path, video_id: str, expected: float, tolerance: float
-    ) -> None:
-        if not path.is_file() or path.stat().st_size == 0:
-            raise VideoUnavailableError(f"FFmpeg created no clip for {video_id}")
-        if abs(self._duration(path) - expected) > tolerance:
-            raise VideoUnavailableError(
-                "Extracted clip duration does not match requested timestamps"
-            )
 
     def _duration(self, path: Path) -> float:
         command = [

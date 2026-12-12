@@ -6,15 +6,15 @@ import { getVerifiedVoiceAnswer } from "../../lib/voice-answer";
 test("voice mode reads a cited, verified procedure answer", () => {
   const message = {
     id: "assistant-1",
+    role: "assistant",
     parts: [
       {
-        output: { answerable: true, status: "answered" },
-        state: "output-available",
         type: "tool-searchProcedure",
+        state: "output-available",
+        output: { status: "answered", answerable: true },
       },
-      { text: "Apply direct pressure. [0:12–0:20]", type: "text" },
+      { type: "text", text: "Apply direct pressure. [0:12–0:20]" },
     ],
-    role: "assistant",
   } as ChatMessage;
 
   assert.equal(
@@ -26,8 +26,8 @@ test("voice mode reads a cited, verified procedure answer", () => {
 test("voice mode does not read unverified or unsupported text", () => {
   const message = {
     id: "assistant-2",
-    parts: [{ text: "Unverified instruction", type: "text" }],
     role: "assistant",
+    parts: [{ type: "text", text: "Unverified instruction" }],
   } as ChatMessage;
 
   assert.equal(getVerifiedVoiceAnswer(message), null);

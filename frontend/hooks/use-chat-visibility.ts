@@ -51,5 +51,5 @@ export function useChatVisibility({
     });
   };
 
-  return { setVisibilityType, visibilityType };
+  return { visibilityType, setVisibilityType };
 }

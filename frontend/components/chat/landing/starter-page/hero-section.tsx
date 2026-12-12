@@ -37,7 +37,7 @@ export function HeroSection({
       <div className="relative mx-auto w-full max-w-4xl px-5 text-center sm:px-7">
         <motion.h1
           animate={{ opacity: 1, y: 0 }}
-          className="mx-auto max-w-2xl text-balance font-medium text-[1.8rem] leading-[1.15] tracking-[-0.035em] sm:text-[2.25rem]"
+          className="mx-auto max-w-2xl text-balance text-[1.8rem] font-medium leading-[1.15] tracking-[-0.035em] sm:text-[2.25rem]"
           initial={false}
         >
           Ask Medix, See Why
@@ -51,7 +51,7 @@ export function HeroSection({
           <div className="rounded-2xl border border-border bg-card p-3 shadow-sm transition-shadow focus-within:ring-1 focus-within:ring-primary/25">
             <textarea
               aria-label="Ask Medix a question"
-              className="block min-h-16 w-full resize-none border-0 bg-transparent px-3 pt-2 text-[15px] text-slate-800 leading-6 outline-none placeholder:text-slate-400"
+              className="block min-h-16 w-full resize-none border-0 bg-transparent px-3 pt-2 text-[15px] leading-6 text-slate-800 outline-none placeholder:text-slate-400"
               onChange={(event) => setPrompt(event.target.value)}
               onKeyDown={(event) => {
                 if (
@@ -82,20 +82,22 @@ export function HeroSection({
           </div>
 
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            {promptSuggestions.map((suggestion) => (
-              <button
-                className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-card px-3 text-foreground/80 text-xs transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
-                key={suggestion.label}
-                onClick={() => setPrompt(suggestion.prompt)}
-                type="button"
-              >
-                {suggestion.label}
-              </button>
-            ))}
+            {promptSuggestions.map((suggestion) => {
+              return (
+                <button
+                  className="inline-flex min-h-10 items-center justify-center rounded-xl border border-border bg-card px-3 text-xs text-foreground/80 transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+                  key={suggestion.label}
+                  onClick={() => setPrompt(suggestion.prompt)}
+                  type="button"
+                >
+                  {suggestion.label}
+                </button>
+              );
+            })}
           </div>
         </motion.div>
 
-        <p className="mt-8 text-slate-400 text-xs">
+        <p className="mt-8 text-xs text-slate-400">
           Research prototype · Not a substitute for professional medical care
         </p>
       </div>

@@ -115,7 +115,7 @@ test("total spans entire SSE response, records first answer, cancellation and sa
           })
         )
     );
-    await cancelled.body?.cancel();
+    await cancelled.body!.cancel();
     await assert.rejects(
       withPerformanceRequest(
         new Request("http://localhost/api/chat"),
@@ -139,6 +139,6 @@ test("total spans entire SSE response, records first answer, cancellation and sa
     } else {
       process.env.MEDIX_PERFORMANCE_LOG = previous;
     }
-    await rm(folder, { force: true, recursive: true });
+    await rm(folder, { recursive: true, force: true });
   }
 });

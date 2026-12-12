@@ -47,11 +47,11 @@ export async function POST(request: Request) {
     const fileBuffer = await file.arrayBuffer();
 
     return NextResponse.json({
-      contentType: file.type,
-      pathname: safeName.slice(0, 100),
       url: `data:${file.type};base64,${Buffer.from(fileBuffer).toString("base64")}`,
+      pathname: safeName.slice(0, 100),
+      contentType: file.type,
     });
-  } catch {
+  } catch (_error) {
     return NextResponse.json(
       { error: "Failed to process request" },
       { status: 500 }

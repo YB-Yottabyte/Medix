@@ -210,19 +210,19 @@ function PureMultimodalInput({
     );
 
     sendMessage({
+      role: "user",
       parts: [
         ...attachments.map((attachment) => ({
-          mediaType: attachment.contentType,
-          name: attachment.name,
           type: "file" as const,
           url: attachment.url,
+          name: attachment.name,
+          mediaType: attachment.contentType,
         })),
         {
-          text: input,
           type: "text",
+          text: input,
         },
       ],
-      role: "user",
     });
 
     setAttachments([]);
@@ -251,8 +251,8 @@ function PureMultimodalInput({
       const response = await fetch(
         `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/files/upload`,
         {
-          body: formData,
           method: "POST",
+          body: formData,
         }
       );
 
@@ -261,14 +261,14 @@ function PureMultimodalInput({
         const { url, pathname, contentType } = data;
 
         return {
-          contentType,
-          name: pathname,
           url,
+          name: pathname,
+          contentType,
         };
       }
       const { error } = await response.json();
       toast.error(error);
-    } catch {
+    } catch (_error) {
       toast.error("Failed to upload file, please try again!");
     }
   }, []);
@@ -290,7 +290,7 @@ function PureMultimodalInput({
           ...currentAttachments,
           ...successfullyUploadedAttachments,
         ]);
-      } catch {
+      } catch (_error) {
         toast.error("Failed to upload files");
       } finally {
         setUploadQueue([]);
@@ -336,7 +336,7 @@ function PureMultimodalInput({
           ...curr,
           ...(successfullyUploadedAttachments as Attachment[]),
         ]);
-      } catch {
+      } catch (_error) {
         toast.error("Failed to upload pasted image(s)");
       } finally {
         setUploadQueue([]);
@@ -417,7 +417,7 @@ function PureMultimodalInput({
         <div className="flex w-full flex-col">
           {(attachments.length > 0 || uploadQueue.length > 0) && (
             <div
-              className="no-scrollbar flex w-full flex-row gap-2 self-start overflow-x-auto px-4 pt-3"
+              className="flex w-full self-start flex-row gap-2 overflow-x-auto px-4 pt-3 no-scrollbar"
               data-testid="attachments-preview"
             >
               {attachments.map((attachment) => (
@@ -438,9 +438,9 @@ function PureMultimodalInput({
               {uploadQueue.map((filename) => (
                 <PreviewAttachment
                   attachment={{
-                    contentType: "",
-                    name: filename,
                     url: "",
+                    name: filename,
+                    contentType: "",
                   }}
                   isUploading={true}
                   key={filename}
@@ -515,7 +515,7 @@ function PureMultimodalInput({
                   "size-8 shrink-0 rounded-full transition-all duration-200",
                   input.trim()
                     ? "bg-primary text-primary-foreground hover:opacity-85 active:scale-95"
-                    : "cursor-not-allowed bg-muted text-muted-foreground/25"
+                    : "bg-muted text-muted-foreground/25 cursor-not-allowed"
                 )}
                 data-testid="send-button"
                 disabled={!input.trim() || uploadQueue.length > 0}
@@ -571,7 +571,7 @@ function PureAttachmentsButton({
         "size-8 shrink-0 rounded-full border-0 bg-transparent p-0 shadow-none transition-colors hover:bg-transparent",
         hasVision
           ? "text-muted-foreground hover:text-primary"
-          : "cursor-not-allowed text-muted-foreground/30"
+          : "text-muted-foreground/30 cursor-not-allowed"
       )}
       data-testid="attachments-button"
       disabled={status !== "ready" || !hasVision}
@@ -602,7 +602,7 @@ function PureModelSelectorCompact({
   const { data: modelsData, mutate: refreshModels } = useSWR(
     `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/api/models`,
     (url: string) => fetch(url).then((r) => r.json()),
-    { dedupingInterval: 15_000, revalidateOnFocus: true }
+    { revalidateOnFocus: true, dedupingInterval: 15_000 }
   );
 
   const dynamicModels: ChatModel[] | undefined = modelsData?.models;
@@ -641,7 +641,7 @@ function PureModelSelectorCompact({
       <ModelSelectorTrigger asChild>
         <Button
           aria-label="Choose response model"
-          className="h-8 max-w-[210px] justify-between gap-1.5 rounded-lg px-2 font-semibold text-[15px] text-foreground tracking-[-0.025em] shadow-none transition-colors hover:bg-muted/70"
+          className="h-8 max-w-[210px] justify-between gap-1.5 rounded-lg px-2 text-[15px] font-semibold tracking-[-0.025em] text-foreground shadow-none transition-colors hover:bg-muted/70"
           data-testid="model-selector"
           type="button"
           variant="ghost"
@@ -691,7 +691,7 @@ function PureModelSelectorCompact({
               if (!grouped[key]) {
                 grouped[key] = [];
               }
-              grouped[key].push({ curated: curatedIds.has(model.id), model });
+              grouped[key].push({ model, curated: curatedIds.has(model.id) });
             }
 
             const sortedKeys = Object.keys(grouped).sort((a, b) => {
@@ -721,19 +721,19 @@ function PureModelSelectorCompact({
               moonshotai: "Moonshot",
               morph: "Morph",
               nvidia: "Nvidia",
-              ollama: "Ollama",
               openai: "OpenAI",
+              ollama: "Ollama",
+              sol: "Sol",
               perplexity: "Perplexity",
               "prime-intellect": "Prime Intellect",
-              sol: "Sol",
-              xai: "xAI",
               xiaomi: "Xiaomi",
+              xai: "xAI",
               zai: "Zai",
             };
 
             return sortedKeys.map((key) => (
               <ModelSelectorGroup
-                className="**:[[cmdk-group-heading]]:font-semibold **:[[cmdk-group-heading]]:text-[10.5px] **:[[cmdk-group-heading]]:text-foreground/60 **:[[cmdk-group-heading]]:tracking-[-0.01em]"
+                className="**:[[cmdk-group-heading]]:text-[10.5px] **:[[cmdk-group-heading]]:font-semibold **:[[cmdk-group-heading]]:tracking-[-0.01em] **:[[cmdk-group-heading]]:text-foreground/60"
                 heading={
                   key === "_available"
                     ? "Available"
@@ -754,7 +754,7 @@ function PureModelSelectorCompact({
                       className={cn(
                         "flex w-full cursor-pointer items-center rounded-lg border border-transparent px-2.5 py-2 transition-colors hover:bg-muted/60 data-[selected=true]:bg-muted/60",
                         isSelected && "border-border/70 bg-muted/50",
-                        !selectable && "cursor-default opacity-40"
+                        !selectable && "opacity-40 cursor-default"
                       )}
                       data-active-model={isSelected ? "true" : "false"}
                       key={model.id}
@@ -778,7 +778,7 @@ function PureModelSelectorCompact({
                         provider={logoProvider}
                       />
                       <div className="min-w-0 flex-1 text-left">
-                        <ModelSelectorName className="block font-medium text-[12px] text-foreground/90 tracking-[-0.01em]">
+                        <ModelSelectorName className="block text-[12px] font-medium tracking-[-0.01em] text-foreground/90">
                           {model.name}
                           {offline && (
                             <span className="ml-2 rounded-full bg-muted px-1.5 py-0.5 font-normal text-[10px] text-muted-foreground">
@@ -821,7 +821,7 @@ function PureStopButton({
 }) {
   return (
     <Button
-      className="size-8 shrink-0 rounded-full bg-primary p-1 text-primary-foreground transition-all duration-200 hover:opacity-85 active:scale-95 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground/25"
+      className="size-8 shrink-0 rounded-full bg-primary p-1 text-primary-foreground transition-all duration-200 hover:opacity-85 active:scale-95 disabled:bg-muted disabled:text-muted-foreground/25 disabled:cursor-not-allowed"
       data-testid="stop-button"
       onClick={(event) => {
         event.preventDefault();

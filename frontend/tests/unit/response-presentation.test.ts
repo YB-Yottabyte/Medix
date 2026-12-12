@@ -19,7 +19,7 @@ import {
 const part = (
   text: string,
   role: "answer" | "step" | "action" | "warning"
-) => ({ referenceOnly: false, role, text });
+) => ({ text, role, referenceOnly: false });
 
 test("explicit steps form one coherent list without stock headings or altered citations", () => {
   const result = renderResponseParts(
@@ -91,9 +91,9 @@ test("short follow-ups and why explanations stay in prose instead of one-item li
 
 test("reference numbering is consecutive and globally consistent without touching video timestamps", () => {
   const sources = [
-    { title: "Second source", url: "https://example.test/b" },
-    { title: "First source", url: "https://example.test/a" },
-    { title: "Duplicate", url: "https://example.test/b" },
+    { url: "https://example.test/b", title: "Second source" },
+    { url: "https://example.test/a", title: "First source" },
+    { url: "https://example.test/b", title: "Duplicate" },
   ];
   const answer = renumberReferenceLinks(
     "First [1](https://example.test/a). Second [5](https://example.test/b). Video [1:24–1:31]. Other [9](https://example.test/other).",
@@ -112,8 +112,8 @@ test("reference numbering is consecutive and globally consistent without touchin
 test("numeric source links are quiet accessible badges while ordinary links remain text", () => {
   const html = renderToStaticMarkup(
     createElement(ResponseLink, {
-      children: "2",
       href: "https://example.test/source",
+      children: "2",
     })
   );
   assert(html.includes("medix-reference-citation"));
@@ -122,15 +122,15 @@ test("numeric source links are quiet accessible badges while ordinary links rema
   assert(html.includes('href="https://example.test/source"'));
   const normal = renderToStaticMarkup(
     createElement(ResponseLink, {
-      children: "Medical source",
       href: "https://example.test/source",
+      children: "Medical source",
     })
   );
   assert(!normal.includes("medix-reference-citation"));
   const timestamp = renderToStaticMarkup(
     createElement(ResponseLink, {
-      children: "1:24–1:31",
       href: "#medix-clip=test",
+      children: "1:24–1:31",
     })
   );
   assert(!timestamp.includes("medix-reference-citation"));
@@ -138,13 +138,13 @@ test("numeric source links are quiet accessible badges while ordinary links rema
 
 test("source footer is collapsed, deduplicated and preserves clickable attribution", () => {
   const link = createElement(ResponseLink, {
-    children: "1. Checked reference",
     href: "https://example.test/source",
+    children: "1. Checked reference",
     key: "first",
   });
   const duplicate = createElement(ResponseLink, {
-    children: "1. Checked reference",
     href: "https://example.test/source",
+    children: "1. Checked reference",
     key: "duplicate",
   });
   const html = renderToStaticMarkup(
@@ -190,8 +190,8 @@ test("a citation stays with the final word of a paragraph without pinning the se
       children: [
         "A long supported instruction ends here. ",
         createElement(ResponseLink, {
-          children: "1",
           href: "https://example.test/a",
+          children: "1",
           key: "reference",
         }),
       ],
@@ -207,15 +207,15 @@ test("a citation stays with the final word of a paragraph without pinning the se
 test("tight Markdown list items attach references and keep ordered-list values", () => {
   const html = renderToStaticMarkup(
     createElement(ResponseListItem, {
+      value: 3,
       children: [
         "A practical instruction.\n",
         createElement(ResponseLink, {
-          children: "2",
           href: "https://example.test/a",
+          children: "2",
           key: "reference",
         }),
       ],
-      value: 3,
     })
   );
   assert(html.startsWith('<li value="3">'));
@@ -232,7 +232,7 @@ test("ordinary links, timestamps and source-only paragraphs are not glued to pro
       createElement(ResponseParagraph, {
         children: [
           "See ",
-          createElement(ResponseLink, { children: label, href, key: "link" }),
+          createElement(ResponseLink, { href, children: label, key: "link" }),
         ],
       })
     );
@@ -242,8 +242,8 @@ test("ordinary links, timestamps and source-only paragraphs are not glued to pro
   const html = renderToStaticMarkup(
     createElement(ResponseParagraph, {
       children: createElement(ResponseLink, {
-        children: "1",
         href: "https://example.test/a",
+        children: "1",
       }),
     })
   );
@@ -313,18 +313,18 @@ test("presentation follows the question rather than medical topic or input modal
 
 test("repair selection preserves broader supported coverage instead of preferring the latest draft", () => {
   const previous = {
+    sufficient: false,
+    utility: 4,
+    supportedClaims: 3,
     requestedClaims: 4,
     roles: ["answer", "step", "warning"] as const,
-    sufficient: false,
-    supportedClaims: 3,
-    utility: 4,
   };
   const thinner = {
+    sufficient: false,
+    utility: 4,
+    supportedClaims: 1,
     requestedClaims: 3,
     roles: ["answer"] as const,
-    sufficient: false,
-    supportedClaims: 1,
-    utility: 4,
   };
   assert.equal(improvesResponseCoverage(thinner, previous), false);
   // A tiny draft can have every one of its claims supported while still
@@ -347,18 +347,18 @@ test("repair selection preserves broader supported coverage instead of preferrin
 
 test("duplicate filtering preserves distinct facts and never depends on an unsupported target", () => {
   const claims = [
-    { candidateIndex: 0, draftIndex: 0, text: "Observation at two seconds." },
+    { text: "Observation at two seconds.", draftIndex: 0, candidateIndex: 0 },
     {
-      candidateIndex: 1,
-      draftIndex: 1,
       text: "Same observation, different wording.",
+      draftIndex: 1,
+      candidateIndex: 1,
     },
-    { candidateIndex: 2, draftIndex: 2, text: "A separate warning condition." },
-    { candidateIndex: 3, draftIndex: 3, text: "A separate warning condition." },
+    { text: "A separate warning condition.", draftIndex: 2, candidateIndex: 2 },
+    { text: "A separate warning condition.", draftIndex: 3, candidateIndex: 3 },
     {
-      candidateIndex: 4,
-      draftIndex: 4,
       text: "A different observation at ten minutes.",
+      draftIndex: 4,
+      candidateIndex: 4,
     },
   ];
   const kept = distinctSupportedClaims(
@@ -382,19 +382,19 @@ test("a prose paragraph shares a reference only when every adjacent statement ha
   const source = "[1](https://example.test/a)";
   const parts = [
     {
-      referenceOnly: true,
-      role: "answer" as const,
       text: `First supported fact. ${source}`,
+      role: "answer" as const,
+      referenceOnly: true,
     },
     {
-      referenceOnly: true,
-      role: "step" as const,
       text: `A related supported fact. ${source}`,
+      role: "step" as const,
+      referenceOnly: true,
     },
     {
-      referenceOnly: true,
-      role: "action" as const,
       text: "Different support. [2](https://example.test/b)",
+      role: "action" as const,
+      referenceOnly: true,
     },
   ];
   assert.equal(
@@ -404,7 +404,7 @@ test("a prose paragraph shares a reference only when every adjacent statement ha
   assert.equal(
     renderResponseParts([
       parts[0],
-      { referenceOnly: false, role: "step", text: "Video fact. [0:10–0:15]" },
+      { text: "Video fact. [0:10–0:15]", role: "step", referenceOnly: false },
       parts[1],
     ]),
     `First supported fact. ${source} Video fact. [0:10–0:15] A related supported fact. ${source}`
@@ -440,14 +440,14 @@ test("consecutive reference badges share one no-wrap group with the preceding wo
       children: [
         "A supported sentence. ",
         createElement(ResponseLink, {
-          children: "1",
           href: "https://example.test/a",
+          children: "1",
           key: "a",
         }),
         " ",
         createElement(ResponseLink, {
-          children: "2",
           href: "https://example.test/b",
+          children: "2",
           key: "b",
         }),
       ],
@@ -462,19 +462,19 @@ test("compact step-layout prose shares identical references without dropping saf
   const result = renderResponseParts(
     [
       {
-        referenceOnly: true,
-        role: "answer",
         text: `Take the supported action. ${citation}`,
-      },
-      {
-        referenceOnly: true,
         role: "answer",
-        text: `Then reassess the result. ${citation}`,
+        referenceOnly: true,
       },
       {
+        text: `Then reassess the result. ${citation}`,
+        role: "answer",
         referenceOnly: true,
-        role: "warning",
+      },
+      {
         text: "If the danger sign persists, seek emergency care. [2](https://example.test/escalation)",
+        role: "warning",
+        referenceOnly: true,
       },
     ],
     { layout: "steps" }
@@ -489,18 +489,18 @@ test("compact step-layout prose shares identical references without dropping saf
 
 test("a complete fluent repair can replace more fragmented claims; style never outranks completeness", () => {
   const original = {
+    sufficient: true,
+    utility: 5,
     presentation: 2,
+    supportedClaims: 5,
     requestedClaims: 5,
     roles: ["answer", "step", "warning"] as const,
-    sufficient: true,
-    supportedClaims: 5,
-    utility: 5,
   };
   const fluent = {
     ...original,
     presentation: 5,
-    requestedClaims: 3,
     supportedClaims: 3,
+    requestedClaims: 3,
   };
   assert(improvesResponseCoverage(fluent, original));
   assert(!improvesResponseCoverage({ ...fluent, sufficient: false }, original));
@@ -510,20 +510,20 @@ test("a partial repair retains verified action and safety coverage before subjec
   assert(
     improvesResponseCoverage(
       {
+        sufficient: false,
+        utility: 4,
         presentation: 4,
+        supportedClaims: 2,
         requestedClaims: 3,
         roles: ["action", "warning"],
-        sufficient: false,
-        supportedClaims: 2,
-        utility: 4,
       },
       {
+        sufficient: false,
+        utility: 5,
         presentation: 5,
+        supportedClaims: 1,
         requestedClaims: 3,
         roles: ["action"],
-        sufficient: false,
-        supportedClaims: 1,
-        utility: 5,
       }
     )
   );

@@ -12,35 +12,35 @@ function message(
   role: ChatMessage["role"],
   parts: unknown[]
 ): ChatMessage {
-  return { id, parts, role } as ChatMessage;
+  return { id, role, parts } as ChatMessage;
 }
 
 test("buildConversationContext retains the latest procedure and user question", () => {
   const history = [
     message("user-1", "user", [
-      { text: "How do I clean a wound?", type: "text" },
+      { type: "text", text: "How do I clean a wound?" },
     ]),
     message("assistant-1", "assistant", [
       {
+        type: "tool-searchProcedure",
+        toolCallId: "tool-1",
+        state: "output-available",
         input: { query: "How do I clean a wound?" },
         output: {
-          citations: [
-            {
-              cue_id: "T001",
-              end_seconds: 15,
-              start_seconds: 10,
-              text: "Clean the wound.",
-            },
-          ],
+          status: "answered",
+          videoId: "wound-video",
           evidenceBundleId: "wound-bundle",
           matchedProcedure: "Cleaning a minor wound",
           retrievalQuery: "How do I clean a wound?",
-          status: "answered",
-          videoId: "wound-video",
+          citations: [
+            {
+              cue_id: "T001",
+              start_seconds: 10,
+              end_seconds: 15,
+              text: "Clean the wound.",
+            },
+          ],
         },
-        state: "output-available",
-        toolCallId: "tool-1",
-        type: "tool-searchProcedure",
       },
     ]),
   ];
@@ -66,31 +66,31 @@ test("detects contextual follow-ups but leaves standalone questions alone", () =
 test("reuses active evidence for same-procedure follow-ups", () => {
   const context = buildConversationContext([
     message("user-1", "user", [
-      { text: "How do I pack a wound?", type: "text" },
+      { type: "text", text: "How do I pack a wound?" },
     ]),
     message("assistant-1", "assistant", [
       {
+        type: "tool-searchProcedure",
+        toolCallId: "tool-1",
+        state: "output-available",
         input: {
-          action: "search_new_source",
           query: "How do I pack a wound?",
+          action: "search_new_source",
         },
         output: {
+          status: "answered",
+          videoId: "wound-packing-video",
+          evidenceBundleId: "wound-packing-bundle",
+          retrievalQuery: "How do I pack a wound?",
           citations: [
             {
               cue_id: "T001",
-              end_seconds: 31,
               start_seconds: 16,
+              end_seconds: 31,
               text: "Pack the wound with gauze or a clean shirt.",
             },
           ],
-          evidenceBundleId: "wound-packing-bundle",
-          retrievalQuery: "How do I pack a wound?",
-          status: "answered",
-          videoId: "wound-packing-video",
         },
-        state: "output-available",
-        toolCallId: "tool-1",
-        type: "tool-searchProcedure",
       },
     ]),
   ]);
@@ -114,27 +114,27 @@ test("retrieves a new source only for a clear topic change", () => {
   const context = buildConversationContext([
     message("assistant-1", "assistant", [
       {
+        type: "tool-searchProcedure",
+        toolCallId: "tool-1",
+        state: "output-available",
         input: {
-          action: "search_new_source",
           query: "How do I pack a wound?",
+          action: "search_new_source",
         },
         output: {
+          status: "answered",
+          videoId: "wound-packing-video",
+          evidenceBundleId: "wound-packing-bundle",
+          retrievalQuery: "How do I pack a wound?",
           citations: [
             {
               cue_id: "T001",
-              end_seconds: 31,
               start_seconds: 16,
+              end_seconds: 31,
               text: "Pack the wound with gauze.",
             },
           ],
-          evidenceBundleId: "wound-packing-bundle",
-          retrievalQuery: "How do I pack a wound?",
-          status: "answered",
-          videoId: "wound-packing-video",
         },
-        state: "output-available",
-        toolCallId: "tool-1",
-        type: "tool-searchProcedure",
       },
     ]),
   ]);
@@ -161,28 +161,28 @@ test("keeps the active evidence through a long text-only follow-up exchange", ()
   const history = [
     message("assistant-initial", "assistant", [
       {
+        type: "tool-searchProcedure",
+        toolCallId: "tool-initial",
+        state: "output-available",
         output: {
+          status: "answered",
+          videoId: "aed-video",
+          evidenceBundleId: "aed-bundle",
+          retrievalQuery: "How do I use an AED?",
           citations: [
             {
               cue_id: "T001",
-              end_seconds: 15,
               start_seconds: 10,
+              end_seconds: 15,
               text: "Place the AED pads on the chest.",
             },
           ],
-          evidenceBundleId: "aed-bundle",
-          retrievalQuery: "How do I use an AED?",
-          status: "answered",
-          videoId: "aed-video",
         },
-        state: "output-available",
-        toolCallId: "tool-initial",
-        type: "tool-searchProcedure",
       },
     ]),
     ...Array.from({ length: 10 }, (_, index) =>
       message(`follow-up-${index}`, index % 2 ? "assistant" : "user", [
-        { text: `Follow-up turn ${index}`, type: "text" },
+        { type: "text", text: `Follow-up turn ${index}` },
       ])
     ),
   ];
@@ -200,29 +200,29 @@ test("history includes visible procedure-card answers when no plain-text part wa
     "A circulation check was explained. A routine monitoring interval was also explained.";
   const context = buildConversationContext([
     message("user", "user", [
-      { text: "How can I check their arm bandage?", type: "text" },
+      { type: "text", text: "How can I check their arm bandage?" },
     ]),
     message("assistant", "assistant", [
       {
+        type: "tool-searchProcedure",
+        state: "output-available",
+        toolCallId: "procedure",
         output: {
+          status: "answered",
           answer,
-          citations: [],
+          videoId: "bandage",
           evidenceBundleId: "bundle",
+          retrievalQuery: "Arm bandage",
+          citations: [],
           evidenceContext: [
             {
               cue_id: "T001",
-              end_seconds: 3,
-              start_seconds: 0,
               text: "RAW_TRANSCRIPT_NOT_THE_VISIBLE_REPLY",
+              start_seconds: 0,
+              end_seconds: 3,
             },
           ],
-          retrievalQuery: "Arm bandage",
-          status: "answered",
-          videoId: "bandage",
         },
-        state: "output-available",
-        toolCallId: "procedure",
-        type: "tool-searchProcedure",
       },
     ]),
   ]);
@@ -238,17 +238,17 @@ test("plain-text assistant replies take precedence over procedure-card copies in
   const answer = "The visible answer.";
   const context = buildConversationContext([
     message("assistant", "assistant", [
-      { text: answer, type: "text" },
+      { type: "text", text: answer },
       {
-        output: {
-          answer: "A stale card copy.",
-          citations: [],
-          retrievalQuery: "Bandage",
-          status: "answered",
-        },
+        type: "tool-searchProcedure",
         state: "output-available",
         toolCallId: "procedure",
-        type: "tool-searchProcedure",
+        output: {
+          status: "answered",
+          answer: "A stale card copy.",
+          retrievalQuery: "Bandage",
+          citations: [],
+        },
       },
     ]),
   ]);

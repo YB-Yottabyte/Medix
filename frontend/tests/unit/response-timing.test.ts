@@ -47,27 +47,27 @@ test("nested/retried stages aggregate without inflating the independently measur
   const trace = new PerformanceTrace();
   trace.spans = [
     {
-      duration_ms: 30,
-      name: "response.composition",
-      parent_id: null,
       span_id: "parent",
+      parent_id: null,
+      name: "response.composition",
       start_ms: 0,
+      duration_ms: 30,
       status: "ok",
     },
     {
-      duration_ms: 10,
-      name: "response.generation",
-      parent_id: "parent",
       span_id: "a",
+      parent_id: "parent",
+      name: "response.generation",
       start_ms: 0,
+      duration_ms: 10,
       status: "error",
     },
     {
-      duration_ms: 15,
-      name: "response.generation",
-      parent_id: "parent",
       span_id: "b",
+      parent_id: "parent",
+      name: "response.generation",
       start_ms: 10,
+      duration_ms: 15,
       status: "ok",
     },
   ];
@@ -82,11 +82,11 @@ test("nested/retried stages aggregate without inflating the independently measur
   assert.deepEqual(
     report.stages.find((s) => s.name === "response.generation"),
     {
-      calls: 2,
-      durationMs: 25,
-      errors: 1,
       layer: "nextjs",
       name: "response.generation",
+      durationMs: 25,
+      calls: 2,
+      errors: 1,
     }
   );
   assert.equal(report.stages.find((s) => s.layer === "fastapi")?.calls, 3);
@@ -107,8 +107,8 @@ test("backend timing correlation isolates requests and supports older Sol header
         { ok: true },
         {
           headers: {
-            "server-timing": "backend_headers;dur=8.25",
             "x-medix-request-id": id,
+            "server-timing": "backend_headers;dur=8.25",
           },
         }
       );
@@ -136,8 +136,8 @@ test("backend timing correlation isolates requests and supports older Sol header
         { ok: true },
         {
           headers: {
-            "server-timing": "model.clip_similarity;dur=100",
             "x-medix-request-id": "unrelated",
+            "server-timing": "model.clip_similarity;dur=100",
           },
         }
       );
@@ -160,14 +160,14 @@ test("AI SDK delivers timing after merged text and response persistence; history
       writer.merge(
         new ReadableStream<InferUIMessageChunk<ChatMessage>>({
           async start(controller) {
-            controller.enqueue({ id: "text", type: "text-start" });
+            controller.enqueue({ type: "text-start", id: "text" });
             await new Promise((r) => setTimeout(r, 5));
             controller.enqueue({
-              delta: "private answer",
-              id: "text",
               type: "text-delta",
+              id: "text",
+              delta: "private answer",
             });
-            controller.enqueue({ id: "text", type: "text-end" });
+            controller.enqueue({ type: "text-end", id: "text" });
             controller.enqueue({ type: "finish" });
             controller.close();
           },
@@ -188,9 +188,9 @@ test("AI SDK delivers timing after merged text and response persistence; history
     stream: withResponseTiming(source, trace, async (timing) => {
       assert(responseSaved);
       storedPart = {
-        data: timing,
-        id: timing.requestId,
         type: "data-performance",
+        id: timing.requestId,
+        data: timing,
       };
     }),
   })) {
@@ -213,11 +213,11 @@ test("failure to save optional metrics preserves answer and error streams are ma
   const trace = new PerformanceTrace();
   const source = new ReadableStream<InferUIMessageChunk<ChatMessage>>({
     start(c) {
-      c.enqueue({ errorText: "private provider error", type: "error" });
+      c.enqueue({ type: "error", errorText: "private provider error" });
       c.close();
     },
   });
-  const chunks: InferUIMessageChunk<ChatMessage>[] = [];
+  const chunks = [];
   const reader = withResponseTiming(source, trace, async () => {
     throw new Error("database unavailable");
   }).getReader();

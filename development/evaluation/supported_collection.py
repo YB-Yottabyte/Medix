@@ -52,7 +52,7 @@ class FFprobeVideoProbe:
             str(path),
         ]
         try:
-            completed = subprocess.run(  # noqa: S603 - explicit executable and local path
+            completed = subprocess.run(
                 command,
                 check=True,
                 capture_output=True,
@@ -82,7 +82,7 @@ class FFprobeVideoProbe:
             "-",
         ]
         try:
-            subprocess.run(  # noqa: S603 - explicit executable and local path
+            subprocess.run(
                 command,
                 check=True,
                 capture_output=True,

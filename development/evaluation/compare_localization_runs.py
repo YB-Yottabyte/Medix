@@ -41,7 +41,7 @@ def _iou(row: dict[str, Any]) -> float:
 def _bootstrap_ci(values: list[float], *, seed: int, iterations: int) -> list[float]:
     if not values:
         return [0.0, 0.0]
-    rng = random.Random(seed)  # noqa: S311 - deterministic bootstrap sampling, not cryptography
+    rng = random.Random(seed)
     estimates = sorted(
         sum(values[rng.randrange(len(values))] for _ in values) / len(values)
         for _ in range(iterations)

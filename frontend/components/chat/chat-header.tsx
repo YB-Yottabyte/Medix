@@ -32,7 +32,7 @@ export function ChatHeader() {
       )}
 
       <span
-        className="px-2 font-medium text-foreground text-sm"
+        className="px-2 text-sm font-medium text-foreground"
         data-testid="active-model"
       >
         {chatModels.find((model) => model.id === DEFAULT_CHAT_MODEL)?.name ??
@@ -54,7 +54,7 @@ function ClerkHeaderAuthActions() {
       <Show when="signed-out">
         <SignInButton>
           <button
-            className="medix-blue-sweep relative flex h-9 items-center rounded-xl border border-primary bg-primary px-4 font-medium text-[12.5px] text-primary-foreground transition-colors hover:bg-primary/90"
+            className="medix-blue-sweep relative flex h-9 items-center rounded-xl border border-primary bg-primary px-4 text-[12.5px] font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             type="button"
           >
             <span className="relative z-10">Log in</span>
@@ -62,7 +62,7 @@ function ClerkHeaderAuthActions() {
         </SignInButton>
         <SignUpButton>
           <button
-            className="h-9 rounded-md border-0 bg-transparent px-4 font-normal text-[12.5px] text-slate-950 shadow-none transition-colors hover:bg-slate-100"
+            className="h-9 rounded-md border-0 bg-transparent px-4 text-[12.5px] font-normal text-slate-950 shadow-none transition-colors hover:bg-slate-100"
             type="button"
           >
             Sign up
@@ -86,14 +86,14 @@ function LegacyHeaderAuthActions() {
   return (
     <div className="ml-auto flex items-center gap-2">
       <Link
-        className="medix-blue-sweep relative flex h-9 items-center rounded-xl border border-primary bg-primary px-4 font-medium text-[12.5px] text-primary-foreground transition-colors hover:bg-primary/90"
+        className="medix-blue-sweep relative flex h-9 items-center rounded-xl border border-primary bg-primary px-4 text-[12.5px] font-medium text-primary-foreground transition-colors hover:bg-primary/90"
         href="/login"
       >
         <span className="relative z-10">Log in</span>
       </Link>
       <Button
         asChild
-        className="h-9 rounded-md border-0 bg-transparent px-4 font-normal text-[12.5px] text-slate-950 shadow-none hover:bg-slate-100"
+        className="h-9 rounded-md border-0 bg-transparent px-4 text-[12.5px] font-normal text-slate-950 shadow-none hover:bg-slate-100"
         variant="ghost"
       >
         <Link href="/register">Sign up</Link>

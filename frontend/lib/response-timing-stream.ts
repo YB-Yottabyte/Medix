@@ -12,28 +12,28 @@ export function responseTimingSnapshot(
 ): ResponseTiming {
   const snapshot = trace.snapshot();
   return {
+    version: 1,
+    requestId: trace.request_id,
+    scope: "server_response",
+    status: trace.failed ? "error" : "complete",
+    totalMs: snapshot.total_ms,
+    firstAnswerMs: trace.first_answer_ms,
     backendCalls: trace.backendTimings.length,
     backendDetailed: trace.backendTimings.some((call) =>
       call.some((stage) => stage.name !== "backend_headers")
     ),
-    firstAnswerMs: trace.first_answer_ms,
-    requestId: trace.request_id,
-    scope: "server_response",
     stages: aggregateTimingStages([
       ...snapshot.spans
         .filter((span) => Object.hasOwn(stageLabels, span.name))
         .map((span) => ({
-          calls: 1,
-          durationMs: span.duration_ms,
-          errors: span.status === "error" ? 1 : 0,
           layer: "nextjs" as const,
           name: span.name,
+          durationMs: span.duration_ms,
+          calls: 1,
+          errors: span.status === "error" ? 1 : 0,
         })),
       ...trace.backendTimings.flat(),
     ]),
-    status: trace.failed ? "error" : "complete",
-    totalMs: snapshot.total_ms,
-    version: 1,
   };
 }
 
@@ -50,6 +50,15 @@ export function withResponseTiming(
   }
   return stream.pipeThrough(
     new TransformStream({
+      transform(chunk, controller) {
+        if (chunk.type === "text-delta" && chunk.delta.length > 0) {
+          trace.first_answer_ms ??= trace.elapsed();
+        }
+        if (chunk.type === "error" || chunk.type === "abort") {
+          trace.failed = true;
+        }
+        controller.enqueue(chunk);
+      },
       async flush(controller) {
         const timing = responseTimingSnapshot(trace);
         try {
@@ -59,19 +68,10 @@ export function withResponseTiming(
           console.warn("Response timing could not be saved");
         }
         controller.enqueue({
-          data: timing,
-          id: trace.request_id,
           type: "data-performance",
+          id: trace.request_id,
+          data: timing,
         });
-      },
-      transform(chunk, controller) {
-        if (chunk.type === "text-delta" && chunk.delta.length > 0) {
-          trace.first_answer_ms ??= trace.elapsed();
-        }
-        if (chunk.type === "error" || chunk.type === "abort") {
-          trace.failed = true;
-        }
-        controller.enqueue(chunk);
       },
     })
   );

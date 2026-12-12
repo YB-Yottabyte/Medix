@@ -42,18 +42,18 @@ export function questionIntent(question: string): QuestionIntent {
   return "procedure";
 }
 const guidance: Record<QuestionIntent, string> = {
+  rationale:
+    "Answer WHY first with a supported reason, purpose or mechanism. An instruction alone does not explain a reason. Only assert causal links explicit in cited evidence; do not infer a cause from adjacent actions. If the reason is absent, say so naturally rather than replacing it with steps or inventing physiology.",
   contingency:
     "Answer the next action after this result or problem, then reassessment and escalation only when supported and applicable. Do not merely repeat an earlier threshold.",
   escalation:
     "Answer the supported conditions for seeking help and their urgency, without unrelated procedure steps.",
-  procedure:
-    "Give a direct answer and the necessary supported steps in order; preserve conditions and stop rules.",
   quantity:
     "Give the requested duration, amount or frequency with its action and conditions; do not invent missing measurements.",
-  rationale:
-    "Answer WHY first with a supported reason, purpose or mechanism. An instruction alone does not explain a reason. Only assert causal links explicit in cited evidence; do not infer a cause from adjacent actions. If the reason is absent, say so naturally rather than replacing it with steps or inventing physiology.",
   recognition:
     "Explain the supported observation or check and how to interpret it, without making an individual diagnosis. Start with the check the person can perform now. Put any relevant routine monitoring after the check and result; do not open with a recurring schedule.",
+  procedure:
+    "Give a direct answer and the necessary supported steps in order; preserve conditions and stop rules.",
 };
 export function questionIntentGuidance(question: string) {
   return `Question intent: ${questionIntent(question)}. ${guidance[questionIntent(question)]}`;

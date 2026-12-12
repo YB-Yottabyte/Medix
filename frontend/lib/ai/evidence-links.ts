@@ -26,8 +26,8 @@ export function parseEvidenceTimestampHref(href?: string) {
     return null;
   }
   return {
-    endSeconds: Math.max(startSeconds, endSeconds),
     evidenceBundleId: decodeURIComponent(match[1]),
     startSeconds,
+    endSeconds: Math.max(startSeconds, endSeconds),
   };
 }

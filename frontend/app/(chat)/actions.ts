@@ -27,9 +27,9 @@ export async function generateTitleFromUserMessage({
 }) {
   const { text } = await timedText("chat.title")({
     model: getTitleModel(),
-    prompt: getTextFromMessage(message),
     providerOptions: {},
     system: titlePrompt,
+    prompt: getTextFromMessage(message),
   });
   return text
     .replace(/^[#*"\s]+/, "")

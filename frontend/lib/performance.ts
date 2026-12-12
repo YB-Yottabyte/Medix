@@ -48,19 +48,19 @@ export class PerformanceTrace {
       return { ...s, exclusive_ms: Math.max(0, s.duration_ms - covered) };
     });
     return {
-      backend_timings: this.backendTimings,
-      counters: this.counters,
-      first_answer_ms: this.first_answer_ms,
-      first_response_byte_ms: this.first_response_byte_ms,
-      http_status: httpStatus,
-      layer: "frontend",
-      request_id: this.request_id,
-      route: this.route,
       schema_version: 1,
-      spans,
+      request_id: this.request_id,
+      layer: "frontend",
+      route: this.route,
       started_at: this.started_at,
       status: this.failed ? "error" : status,
+      http_status: httpStatus,
       total_ms: this.elapsed(),
+      first_answer_ms: this.first_answer_ms,
+      first_response_byte_ms: this.first_response_byte_ms,
+      spans,
+      counters: this.counters,
+      backend_timings: this.backendTimings,
     };
   }
 }
@@ -89,17 +89,17 @@ export async function measureAsync<T>(
     id = randomUUID();
   let status = "ok";
   try {
-    return await context.run({ parent: id, trace: state.trace }, operation);
+    return await context.run({ trace: state.trace, parent: id }, operation);
   } catch (e) {
     status = "error";
     throw e;
   } finally {
     state.trace.spans.push({
-      duration_ms: state.trace.elapsed() - start,
-      name,
-      parent_id: state.parent,
       span_id: id,
+      parent_id: state.parent,
+      name,
       start_ms: start,
+      duration_ms: state.trace.elapsed() - start,
       status,
     });
   }
@@ -113,17 +113,17 @@ export function measureSync<T>(name: string, operation: () => T): T {
     id = randomUUID();
   let status = "ok";
   try {
-    return context.run({ parent: id, trace: state.trace }, operation);
+    return context.run({ trace: state.trace, parent: id }, operation);
   } catch (e) {
     status = "error";
     throw e;
   } finally {
     state.trace.spans.push({
-      duration_ms: state.trace.elapsed() - start,
-      name,
-      parent_id: state.parent,
       span_id: id,
+      parent_id: state.parent,
+      name,
       start_ms: start,
+      duration_ms: state.trace.elapsed() - start,
       status,
     });
   }
@@ -132,7 +132,7 @@ export function runWithPerformance<T>(
   trace: PerformanceTrace,
   operation: () => T
 ): T {
-  return context.run({ parent: null, trace }, operation);
+  return context.run({ trace, parent: null }, operation);
 }
 export async function persistPerformance(
   trace: PerformanceTrace,
@@ -178,19 +178,12 @@ export async function withPerformanceRequest(
       headers.set("x-medix-request-id", trace.request_id);
       if (!response.body) {
         await finish(response.ok ? "ok" : "error", response.status);
-        return new Response(null, { headers, status: response.status });
+        return new Response(null, { status: response.status, headers });
       }
       const reader = response.body.getReader(),
         decoder = new TextDecoder();
       let tail = "";
       const body = new ReadableStream<Uint8Array>({
-        async cancel(reason) {
-          try {
-            await reader.cancel(reason);
-          } finally {
-            await finish("cancelled", response.status);
-          }
-        },
         pull(controller) {
           return runWithPerformance(trace, async () => {
             try {
@@ -215,11 +208,18 @@ export async function withPerformanceRequest(
             }
           });
         },
+        async cancel(reason) {
+          try {
+            await reader.cancel(reason);
+          } finally {
+            await finish("cancelled", response.status);
+          }
+        },
       });
       return new Response(body, {
-        headers,
         status: response.status,
         statusText: response.statusText,
+        headers,
       });
     } catch (error) {
       await finish("error", 500);
