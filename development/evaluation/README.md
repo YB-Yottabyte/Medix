@@ -232,7 +232,7 @@ uv run python -m development.evaluation.run_generation_comparison \
 
 Adding `structured-voyager` requires both `--allow-api` and an explicit `--limit`.
 The runner writes a condition-labeled audit file, structural summary, blinded review manifest, and
-separate unblinding key. See `development/docs/research/generation_comparison.md` before collecting ratings.
+separate unblinding key.
 Use `development.evaluation.prepare_generation_review` for reviewer-specific copies and
 `development.evaluation.summarize_generation_reviews` only after every rating is complete.
 
@@ -252,8 +252,7 @@ uv run --group research python -m development.evaluation.run_confidence_experime
   --test development/evaluation/results/retrieval_test.jsonl
 ```
 
-See `development/docs/research/kan_experiment.md` for the hypothesis, features, split policy, metrics, and
-acceptance rule. Do not tune from the test results or describe KAN as better than MLP before the
+Do not tune from the test results or describe KAN as better than MLP before the
 comparison supports that statement.
 
 ## Evidence-Agreement ablation

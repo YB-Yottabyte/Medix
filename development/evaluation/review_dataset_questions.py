@@ -75,7 +75,9 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     p.add_argument(
-        "--output", type=Path, default=Path("development/docs/dataset-question-review.json")
+        "--output",
+        type=Path,
+        default=Path("development/evaluation/results/dataset-question-review.json"),
     )
     a = p.parse_args()
     a.output.parent.mkdir(parents=True, exist_ok=True)

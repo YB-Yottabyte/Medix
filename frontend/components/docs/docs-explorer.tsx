@@ -721,7 +721,7 @@ export function DocsExplorer() {
             ]}
           />
           <p className="docs-source">
-            Sources: development/docs/research/thesis-optimization-results.md;
+            Sources:
             development/evaluation/results/thesis-cache-benchmark-v1/summary.json;
             development/evaluation/results/validation-improvements-v2/summary.json;
             user-supplied Sol job 65027646. Test results are reserved from

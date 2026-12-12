@@ -40,5 +40,4 @@ model review or a green CI check is not independent clinical validation.
 The repository-root `vercel.json` defines a public `frontend` service and an
 internal `app` service. `MEDIX_API_URL` is injected by the frontend binding at
 runtime; do not set a manual value in Vercel. Standalone local URLs remain valid.
-See [the Vercel Services guide](../development/docs/VERCEL_SERVICES.md) for the
-confirmation plan, container defaults and outstanding evidence-storage work.
+See [the deployment guide](../development/docs/DEPLOYMENT.md) for setup and limitations.

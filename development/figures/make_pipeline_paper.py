@@ -1,6 +1,6 @@
 """Build the paper's anonymous pipeline figure (repaired Medix) from medix_pipeline.svg.
 
-Same hand-drawn style as make_pipeline_v2.py, but for a double-blind paper: no lab, university, cluster or
+Hand-drawn style, made for a double-blind paper: no lab, university, cluster or
 hosted-model names or logos; no "testing" panel. Shows the repaired system: top-30 search, text-only moment,
 learned source selector with the fine-tuned reranker, source gate (warn or abstain), no second-video retry.
 

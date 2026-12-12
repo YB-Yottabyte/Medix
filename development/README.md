@@ -7,10 +7,10 @@ needed to run Medix.
 | Folder | Contents |
 | --- | --- |
 | `evaluation/` | Experiments, Sol job scripts, frozen results and paper figure builders |
-| `figures/` | Pipeline and teaser figures (SVG sources and the scripts that build them) |
+| `figures/` | Pipeline and paper figures (SVG sources and the scripts that build them) |
 | `scripts/` | Dataset cleaning, resource recovery, catalog and collection builders |
 | `tests/` | Backend regression tests (run in CI) |
-| `docs/` | Architecture, deployment and research notes |
+| `docs/` | Architecture and deployment guides |
 
 Run tools from the repository root:
 

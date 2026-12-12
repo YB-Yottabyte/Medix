@@ -45,7 +45,6 @@ const NO_THINKING = { ollama: { reasoningEffort: "none" } } as const;
  * and not promoted, so it is deliberately absent from the production model
  * configuration. Keeping the identifier local means this experiment stays
  * reproducible without reintroducing MedGemma as a selectable model.
- * See docs/research/medgemma_comparison.md.
  */
 const MEDGEMMA_EVAL_MODEL =
   process.env.OLLAMA_MEDGEMMA_MODEL ??

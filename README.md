@@ -382,7 +382,7 @@ Medix/
 │   ├── figures/                   diagrams and the scripts that draw them
 │   ├── scripts/                   tools to clean the dataset and download videos
 │   ├── tests/                     backend tests
-│   └── docs/                      architecture, deployment and research notes
+│   └── docs/                      architecture and deployment guides
 ├── Dockerfile                   Builds the backend as a container
 ├── vercel.json                  Deploys backend and website together on Vercel
 └── pyproject.toml               Python packages and tool settings
