@@ -9,19 +9,13 @@
 [![Next.js](https://img.shields.io/badge/Next.js-frontend-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue?style=flat-square)](LICENSE)
 
-<br>
-
 [**What Is Medix**](#what-is-medix) · [**Quick Start**](#quick-start) · [**How It Works**](#how-a-question-is-answered) · [**Results**](#results) · [**Settings**](#settings) · [**Project Structure**](#project-structure) · [**FAQ**](#faq)
 
 </div>
 
-<br>
-
 > [!WARNING]
 > Medix is a research prototype for learning and research.
 > It is **not** a medical device. Do not use it in place of a doctor or emergency services.
-
-<br>
 
 ## What Is Medix
 
@@ -29,8 +23,6 @@ Medix answers questions like **"How do I bandage a cut?"** or **"How do I do CPR
 
 Instead of only writing text, it shows you **the exact moment in a real instructional video** where the
 step is done, together with a short list of steps.
-
-<br>
 
 **The problem it solves.** Many video question-answering systems can find *a* related video.
 But they often pick **the wrong video**, and they never tell you when they are unsure.
@@ -42,8 +34,6 @@ But they often pick **the wrong video**, and they never tell you when they are u
 3. It **only says what the video supports.** Every step in the answer points to the lines in the
    video's transcript that back it up.
 
-<br>
-
 ### News
 
 > **[Dec 2026]** New learned video picker. It chooses the right video for **65.5%** of test-style
@@ -52,8 +42,6 @@ But they often pick **the wrong video**, and they never tell you when they are u
 >
 > **[Oct 2026]** Ready for deployment: login tokens between the app and the API, request limits, a
 > health check for servers, private video clips, and setups for Docker, Render and Vercel.
-
-<br>
 
 ---
 
@@ -65,12 +53,8 @@ But they often pick **the wrong video**, and they never tell you when they are u
   question.</em>
 </p>
 
-<br>
-
 **In one sentence:** Medix searches about 850 medical how-to videos, finds the best moment in each, picks
 the most likely video, checks how sure it is, and writes an answer that only uses what that video says.
-
-<br>
 
 | | A typical video Q&A system | Medix |
 |---|---|---|
@@ -78,8 +62,6 @@ the most likely video, checks how sure it is, and writes an answer that only use
 | **Which part of the video?** | The whole video, or a fixed chunk | The 90-second stretch of transcript that best matches the question |
 | **What does it say?** | Whatever the language model writes | Only claims that the video transcript (or a trusted medical guide) supports |
 | **What if it is unsure?** | It answers anyway | It warns you, or it says "I'm not sure" and shows the two closest videos |
-
-<br>
 
 ### Words used in this README
 
@@ -93,16 +75,12 @@ the most likely video, checks how sure it is, and writes an answer that only use
 | **Abstain** | Medix chooses not to answer because it lacks good evidence |
 | **Backend / frontend** | The Python server that finds answers / the website you chat in |
 
-<br>
-
 ---
 
 ## Quick Start
 
 Follow these steps in order. Each command is meant to be run from the main `Medix` folder unless it
 says otherwise.
-
-<br>
 
 ### Step 1. Install the tools
 
@@ -112,8 +90,6 @@ You need three programs on your computer:
 - **[Node.js 22 or newer](https://nodejs.org/)** – runs the website (it includes `corepack`, which
   provides the `pnpm` package manager)
 - **[FFmpeg](https://ffmpeg.org/download.html)** – cuts short clips out of videos
-
-<br>
 
 ### Step 2. Download Medix and its packages
 
@@ -132,8 +108,6 @@ Want the **Listen** button that reads answers aloud? Install the optional speech
 ```bash
 uv sync --frozen --extra speech --group dev
 ```
-
-<br>
 
 ### Step 3. Add your settings and key
 
@@ -157,8 +131,6 @@ ASU_RC_API_KEY=your-key-here
 > `backend/config.yaml` and `backend/.env` are ignored by git, so your key is never uploaded.
 > Never paste a key into any other file.
 
-<br>
-
 ### Step 4. Get the videos and transcripts
 
 Medix answers from real videos, so it needs local copies of them. Some files come with the repository.
@@ -179,8 +151,6 @@ The commands to build the transcripts and videos are in
 
 If you skip this step, Medix still starts. It will just reply that it does not have the evidence to
 answer.
-
-<br>
 
 ### Step 5. Start the backend and ask a question
 
@@ -205,8 +175,6 @@ curl -X POST http://localhost:5001/api/query \
   -d '{"query":"How to perform CPR on a child?"}'
 ```
 
-<br>
-
 The reply is JSON. These are the fields you will look at most:
 
 | Field | What it tells you |
@@ -219,8 +187,6 @@ The reply is JSON. These are the fields you will look at most:
 | `abstention_reason` | If Medix did not answer, why |
 
 You can also try every request in your browser at **http://localhost:5001/docs**.
-
-<br>
 
 ### Step 6. Start the website (optional)
 
@@ -237,8 +203,6 @@ corepack pnpm dev
 
 Open **http://localhost:3000** in your browser.
 
-<br>
-
 ---
 
 ## How a Question Is Answered
@@ -246,9 +210,9 @@ Open **http://localhost:3000** in your browser.
 Here is what happens, step by step, when you ask Medix a question. Each step lives in its own folder,
 so you can read or change one part without touching the others.
 
-<br>
+#### Step 1 · Safety check
 
-**Step 1 · Safety check** – `backend/services/pipeline.py`
+Code: `backend/services/pipeline.py`
 
 Medix first looks at what kind of question it is.
 
@@ -258,24 +222,24 @@ Medix first looks at what kind of question it is.
   services.
 - A request to diagnose yourself is declined.
 
-<br>
+#### Step 2 · Search for videos
 
-**Step 2 · Search for videos** – `backend/video_retrieval/`
+Code: `backend/video_retrieval/`
 
 When the server starts, it turns each video's title and author into numbers that capture meaning (an
 "embedding"). Your question is compared with those, and with short pieces of each transcript. The
 closest videos become the **candidates**.
 
-<br>
+#### Step 3 · Find the best moment
 
-**Step 3 · Find the best moment** – `backend/temporal_localization/`
+Code: `backend/temporal_localization/`
 
 Each candidate's transcript is cut into 90-second pieces that overlap by 45 seconds. Each piece is
 scored against your question. The best-scoring piece is that video's **moment**.
 
-<br>
+#### Step 4 · Pick one video
 
-**Step 4 · Pick one video** – `backend/selection/`
+Code: `backend/selection/`
 
 The **selector** looks at the top 20 candidates and scores each one using 12 signals: the search score,
 the moment score, a **reranker** score, their ranks, and how each compares with the best candidate. The
@@ -284,32 +248,30 @@ video with the highest score is chosen.
 If the selector is turned off, Medix uses a simple rule instead: among the top 5 videos, it picks the
 highest `0.8 × search score + 0.2 × moment score`.
 
-<br>
+#### Step 5 · Check confidence
 
-**Step 5 · Check confidence** – `backend/selection/`, `backend/services/grounded_qa.py`
+Code: `backend/selection/`, `backend/services/grounded_qa.py`
 
 If the selector's confidence is below the cutoff (0.9928), the answer is flagged:
 
 - In **`warn`** mode (default), the reply starts with a caution and names another close video.
 - In **`abstain`** mode, no clip is shown. Medix says it is not sure and names the two closest videos.
 
-<br>
+#### Step 6 · Write a checked answer
 
-**Step 6 · Write a checked answer** – `backend/generation/`, `backend/video_processing/`
+Code: `backend/generation/`, `backend/video_processing/`
 
 The language model writes the answer as short claims. Every claim must point to transcript lines from the
 chosen moment, and must share enough words with them. If the answer fails this check, Medix may try one
 other candidate video. If nothing passes, it abstains. FFmpeg then cuts the video clip.
 
-<br>
+#### On the website
 
-**On the website** – `frontend/lib/ai/medical-follow-up.ts`
+Code: `frontend/lib/ai/medical-follow-up.ts`
 
 The chat app takes the backend's answer and writes a friendlier reply. It may also use short, dated
 first-aid guides from the NHS and St John Ambulance. A second pass checks every claim again before you
 see it.
-
-<br>
 
 ---
 
@@ -322,8 +284,6 @@ We measured how often Medix picks **the video that the MedVidQA dataset lists as
 
 All methods choose from the same candidate videos. Higher is better.
 
-<br>
-
 | Method | Train (%) | Validation (%) |
 |---|---:|---:|
 | Take the first search result | 52.7 | 56.6 |
@@ -331,8 +291,6 @@ All methods choose from the same candidate videos. Higher is better.
 | Fine-tuned reranker on its own | 55.9 | 56.6 |
 | Selector with a standard reranker (v1) | 56.6 | 58.6 |
 | **Selector with a fine-tuned reranker (v2)** | **61.3** | **65.5** |
-
-<br>
 
 **How well the confidence gate works.** The cutoff was chosen on the training questions with a method
 called *Learn-then-Test*. It comes with a guarantee: with 90% confidence, at most 10% of the answers it
@@ -342,8 +300,6 @@ marks as "confident" point to the wrong video.
 |---|---:|---:|
 | Train | 29.1% | 91.8% |
 | Validation | 35.2% (51 of 145) | 92.2% |
-
-<br>
 
 ---
 
@@ -365,12 +321,8 @@ Step 5, or add them to `backend/.env`.
 To see which settings are active, open **http://localhost:5001/api/health** and look under
 `canonical_pipeline.effective`.
 
-<br>
-
 <details>
 <summary><b>All API routes</b></summary>
-
-<br>
 
 | Route | What it does |
 |---|---|
@@ -382,8 +334,6 @@ To see which settings are active, open **http://localhost:5001/api/health** and 
 | `GET /api/artifacts/{path}` | Serves the generated video clips |
 
 </details>
-
-<br>
 
 ---
 
@@ -398,8 +348,6 @@ Every script explains its options when you add `--help`, for example:
 uv run --no-sync python development/evaluation/gate_guarantee.py --help
 ```
 
-<br>
-
 | Order | What it does | Script in `development/evaluation/` |
 |---|---|---|
 | 1 | Scores every candidate video for every question | `measure_selection.py` |
@@ -409,8 +357,6 @@ uv run --no-sync python development/evaluation/gate_guarantee.py --help
 | 5 | Removes one part at a time to see what matters | `selector_ablations.py` |
 | 6 | Picks the confidence cutoff and checks its guarantee | `gate_guarantee.py` |
 | 7 | Tests whether differences are statistically significant | `paired_stats.py` |
-
-<br>
 
 ---
 
@@ -442,16 +388,12 @@ Medix/
 └── pyproject.toml               Python packages and tool settings
 ```
 
-<br>
-
 ---
 
 ## FAQ
 
 <details>
 <summary><b>Why did Medix not answer my question?</b></summary>
-
-<br>
 
 Look at `abstention_reason` in the reply. The common reasons are:
 
@@ -465,8 +407,6 @@ Look at `abstention_reason` in the reply. The common reasons are:
 <details>
 <summary><b>Can I run Medix without a Voyager key?</b></summary>
 
-<br>
-
 Not for written answers, because the language model runs on Voyager.
 
 For testing, you can set `answer_model: "extractive"` in `backend/config.yaml`. Medix will then quote
@@ -476,8 +416,6 @@ the most relevant transcript lines directly, without a language model.
 
 <details>
 <summary><b>How do I run the same checks as the automated tests (CI)?</b></summary>
-
-<br>
 
 ```bash
 uv run --frozen ruff check .
@@ -496,8 +434,6 @@ corepack pnpm build
 <details>
 <summary><b>Is the chat reply checked by a doctor?</b></summary>
 
-<br>
-
 No. The checks are automatic: every claim must be supported by the video transcript or by one of the
 short NHS and St John Ambulance guides (bandages, cuts and bleeding, injury warning signs, burns). This
 is not a clinical review.
@@ -506,8 +442,6 @@ is not a clinical review.
 
 <details>
 <summary><b>How do I run the backend on the Sol supercomputer?</b></summary>
-
-<br>
 
 1. Submit the job: `sbatch backend/medix_live_backend.sbatch`
 2. Connect the compute node to a port on your computer (for example 5002) with an SSH tunnel.
@@ -518,15 +452,11 @@ is not a clinical review.
 <details>
 <summary><b>How do I put Medix online?</b></summary>
 
-<br>
-
 Vercel can run the backend container (from `Dockerfile`) and the website together, using `vercel.json`.
 Render is also supported. The full guide is in
 [development/docs/DEPLOYMENT.md](development/docs/DEPLOYMENT.md).
 
 </details>
-
-<br>
 
 ---
 
@@ -543,8 +473,6 @@ If Medix helps your work, please cite this repository:
 }
 ```
 
-<br>
-
 ## Acknowledgements
 
 Medix builds on:
@@ -557,8 +485,6 @@ Medix builds on:
 - ASU Research Computing's Sol and Voyager services
 
 Each keeps its own license.
-
-<br>
 
 ## License
 
