@@ -10,10 +10,10 @@ const orbitBack = "M95 216C30 163 88 131 214 151C340 171 504 226 545 278";
 const orbitFront = "M545 278C591 335 455 347 294 301C179 268 117 239 95 216";
 const ease = [0.45, 0, 0.25, 1] as const;
 const tiles = [
-  { angle: 15, type: "stethoscope", x: 245, y: 78 },
-  { angle: -15, type: "record", x: 112, y: 207 },
-  { angle: 13, type: "heart", x: 1084, y: 85 },
-  { angle: -17, type: "image", x: 1230, y: 209 },
+  { x: 245, y: 78, angle: 15, type: "stethoscope" },
+  { x: 112, y: 207, angle: -15, type: "record" },
+  { x: 1084, y: 85, angle: 13, type: "heart" },
+  { x: 1230, y: 209, angle: -17, type: "image" },
 ];
 
 /** Layered vector artwork: back orbit → sculpted body → front orbit → card → hands. */
@@ -22,10 +22,10 @@ export function FooterMascot() {
   const reduced = useReducedMotion();
   const url = (name: string) => `url(#${uid}-${name})`;
   const loop = (duration: number, delay = 0) => ({
-    delay,
     duration,
-    ease,
+    delay,
     repeat: Number.POSITIVE_INFINITY,
+    ease,
   });
   const orbitMotion = reduced
     ? undefined
@@ -78,7 +78,7 @@ export function FooterMascot() {
                 animate={
                   reduced
                     ? undefined
-                    : { rotate: [angle, angle - 4, angle], y: [0, -11, 0] }
+                    : { y: [0, -11, 0], rotate: [angle, angle - 4, angle] }
                 }
                 initial={{ rotate: angle }}
                 transition={loop(6.8 + index * 0.7, -index * 1.8)}
@@ -291,9 +291,9 @@ export function FooterMascot() {
               reduced
                 ? undefined
                 : {
-                    rotate: [0, -0.8, 0.6, 0],
                     scaleX: [1, 1.018, 0.995, 1],
                     scaleY: [1, 0.982, 1.012, 1],
+                    rotate: [0, -0.8, 0.6, 0],
                   }
             }
             style={{ transformOrigin: "300px 338px" }}
@@ -332,8 +332,8 @@ export function FooterMascot() {
               }}
             >
               {[
-                { angle: 12, x: 243, y: 154 },
-                { angle: 9, x: 314, y: 164 },
+                { x: 243, y: 154, angle: 12 },
+                { x: 314, y: 164, angle: 9 },
               ].map(({ x, y, angle }, index) => (
                 <g key={x} transform={`translate(${x} ${y}) rotate(${angle})`}>
                   <motion.g
@@ -465,8 +465,8 @@ export function FooterMascot() {
           </filter>
         </defs>
         {[
-          { angle: -6, x: 150 },
-          { angle: 5, x: 450 },
+          { x: 150, angle: -6 },
+          { x: 450, angle: 5 },
         ].map(({ x, angle }, index) => (
           <g key={x} transform={`translate(${x} 325) rotate(${angle})`}>
             <motion.g
@@ -474,9 +474,9 @@ export function FooterMascot() {
                 reduced
                   ? undefined
                   : {
+                      y: [0, -2, 0],
                       rotate: [0, index ? -2 : 2, 0],
                       scaleY: [1, 1.035, 1],
-                      y: [0, -2, 0],
                     }
               }
               style={{ transformOrigin: "0px 12px" }}

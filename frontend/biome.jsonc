@@ -33,6 +33,10 @@
         "noNestedTernary": "off",
         "useConsistentTypeDefinitions": "off"
       },
+      "nursery": {
+        "noUnnecessaryConditions": "off",
+        "useSortedClasses": "off"
+      },
       "complexity": {
         "noExcessiveCognitiveComplexity": "off",
         "useSimplifiedLogicExpression": "off"
@@ -56,12 +60,9 @@
       "includes": ["tests/**"],
       "linter": {
         "rules": {
-          "correctness": {
-            "noChildrenProp": "off"
-          },
-          "style": {
-            "noNonNullAssertion": "off"
-          }
+          "correctness": { "noChildrenProp": "off" },
+          "style": { "noNonNullAssertion": "off" },
+          "suspicious": { "noEvolvingTypes": "off" }
         }
       }
     }

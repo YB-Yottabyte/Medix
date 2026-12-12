@@ -17,76 +17,76 @@ export type MedicalReference = {
 
 export const MEDICAL_REFERENCES: readonly MedicalReference[] = [
   {
-    checkedAt: "2026-10-15",
-    exclude:
-      /\b(?:cast|post[ -]?operat\w*|surg\w*|compression (?:therapy|stocking)|venous|ulcer)\b/i,
     id: "K001",
     passageApplicability: {
       4: /\b(?:cuts?|wounds?|bleed\w*|loss of feeling|can.t move|cannot move)\b/i,
       5: /\b(?:infect\w*|pus|red\w*|swell\w*|pain\w*|wounds?)\b/i,
     },
+    title: "NHS: Cuts and grazes",
+    url: "https://www.nhs.uk/conditions/cuts-and-grazes/",
+    checkedAt: "2026-10-15",
     scope:
       "First-aid dressings for cuts; not casts, surgical dressings, or prescribed compression therapy.",
     summary:
       "Check circulation beyond a bandage every 10 minutes. Press skin beyond it for 5 seconds until pale; colour should return within 2 seconds after releasing. If not, loosen the bandage slightly. A cut with loss of feeling, difficulty moving, bleeding that cannot be stopped, or spurting bright-red blood needs emergency care. Wounds becoming red, swollen and increasingly painful, or producing pus, need urgent medical assessment.",
-    title: "NHS: Cuts and grazes",
     topics: /\b(?:bandag\w*|dressing|cuts?|wounds?|bleeding)\b/i,
-    url: "https://www.nhs.uk/conditions/cuts-and-grazes/",
+    exclude:
+      /\b(?:cast|post[ -]?operat\w*|surg\w*|compression (?:therapy|stocking)|venous|ulcer)\b/i,
   },
   {
-    checkedAt: "2026-10-15",
-    exclude:
-      /\b(?:cast|post[ -]?operat\w*|surg\w*|tourniquet|compression (?:therapy|stocking)|venous|ulcer)\b/i,
     id: "K002",
+    title: "St John Ambulance: Severe bleeding",
+    url: "https://www.sja.org.uk/first-aid-advice/severe-bleeding/",
+    checkedAt: "2026-10-15",
     scope:
       "First aid for bleeding wounds with an ordinary dressing and bandage; no tourniquet instructions.",
     summary:
       "A bandage securing a bleeding-wound dressing should maintain pressure without restricting circulation. Press a nail or skin beyond the bandage for five seconds, release, and check for colour returning within two seconds. If needed, loosen and reapply the bandage. Recheck circulation every 10 minutes. Severe bleeding requires emergency help and firm direct pressure with a sterile dressing or clean non-fluffy cloth. Do not remove an embedded object: press either side instead.",
-    title: "St John Ambulance: Severe bleeding",
     topics: /\b(?:bleed\w*|wounds?|cuts?|dressing)\b/i,
-    url: "https://www.sja.org.uk/first-aid-advice/severe-bleeding/",
+    exclude:
+      /\b(?:cast|post[ -]?operat\w*|surg\w*|tourniquet|compression (?:therapy|stocking)|venous|ulcer)\b/i,
   },
   {
-    checkedAt: "2026-10-15",
     id: "K003",
+    title: "NHS: Burns and scalds",
+    url: "https://www.nhs.uk/conditions/burns-and-scalds/",
+    checkedAt: "2026-10-15",
     scope:
       "Thermal burns and scalds. Chemical and electrical burns require emergency care; do not apply thermal-burn timings to chemicals.",
     summary:
       "Cool a thermal burn under cool running water for 20 minutes, as soon as possible within three hours. Remove nearby clothing or jewellery only if not stuck to the skin. After cooling, lay cling film over it rather than wrapping it around. Do not apply creams, oils or butter, use sticky dressings, or burst blisters. Very large or deep burns, burns to the face, genitals or bottom, and chemical or electrical burns require emergency care. Seek medical advice if unsure what to do, particularly for a child under five.",
-    title: "NHS: Burns and scalds",
     topics: /\b(?:burn\w*|scald\w*)\b/i,
-    url: "https://www.nhs.uk/conditions/burns-and-scalds/",
   },
   {
-    checkedAt: "2026-10-21",
-    exclude:
-      /\b(?:cast|post[ -]?operat\w*|surg\w*|tourniquet|compression (?:therapy|stocking)|venous|ulcer)\b/i,
     id: "K004",
+    title: "St John Ambulance: Bandages",
+    url: "https://www.sja.org.uk/first-aid-advice/bandage-dressing/",
+    checkedAt: "2026-10-21",
     scope:
       "Ordinary first-aid limb bandages, including joint support and dressings; not casts, surgical dressings or prescribed compression therapy.",
     summary:
       "A bandage that is wrapped too tightly can restrict circulation. It should provide firm support or hold a dressing without doing this. Leaving fingers and toes uncovered makes it possible to check circulation beyond the bandage. After tying it, press a finger or toe for five seconds until pale, then release; if colour does not return after two seconds, reapply the bandage more loosely. Check circulation every 10 minutes.",
-    title: "St John Ambulance: Bandages",
     topics: /\b(?:bandag\w*|dressing)\b/i,
-    url: "https://www.sja.org.uk/first-aid-advice/bandage-dressing/",
-  },
-  {
-    checkedAt: "2026-10-15",
     exclude:
       /\b(?:cast|post[ -]?operat\w*|surg\w*|tourniquet|compression (?:therapy|stocking)|venous|ulcer)\b/i,
+  },
+  {
     id: "K005",
     passageApplicability: {
       2: /\b(?:misshapen|deform\w*|odd angle|fractur\w*|broken|fall|fell|collision)\b/i,
       3: /\b(?:pain\w*|swell\w*|swollen|bruis\w*|mov\w*|not improving|wors\w*)\b/i,
     },
+    title: "NHS: Injury warning signs",
+    url: "https://www.nhs.uk/conditions/sprains-and-strains/",
+    checkedAt: "2026-10-15",
     scope:
       "Warning signs after a limb injury; not a diagnosis of a sprain, fracture or circulation disorder. Use conditionally if an injury is not established.",
     summary:
       "After an injury, numbness, tingling or pins and needles, or skin becoming blue, grey or cold to touch, require emergency assessment. An injured part that is misshapen or at an odd angle also needs emergency assessment. Seek urgent medical advice for severe or worsening pain, large or worsening swelling or bruising, difficulty moving, or symptoms not improving with self-care. Warning signs do not establish a diagnosis.",
-    title: "NHS: Injury warning signs",
     topics:
       /\b(?:bandag\w*|injur\w*|sprain\w*|strain\w*|numb\w*|tingl\w*|swelling)\b/i,
-    url: "https://www.nhs.uk/conditions/sprains-and-strains/",
+    exclude:
+      /\b(?:cast|post[ -]?operat\w*|surg\w*|tourniquet|compression (?:therapy|stocking)|venous|ulcer)\b/i,
   },
 ];
 
@@ -148,7 +148,7 @@ export function selectedMedicalPassages(
   sources: readonly MedicalReference[]
 ): MedicalReference[] | undefined | null {
   if (value === undefined) {
-    return;
+    return undefined;
   }
   if (!Array.isArray(value)) {
     return null;

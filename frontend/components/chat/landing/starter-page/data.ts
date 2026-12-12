@@ -8,8 +8,8 @@ export const menuItems: Array<{
   href: string;
   external?: boolean;
 }> = [
-  { href: "#features", name: "How it works" },
-  { href: "#examples", name: "Examples" },
+  { name: "How it works", href: "#features" },
+  { name: "Examples", href: "#examples" },
 ];
 
 /**

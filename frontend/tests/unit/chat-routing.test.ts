@@ -14,12 +14,12 @@ const model = {} as LanguageModel;
 test("greetings skip the classifier and retrieval", async () => {
   assert.equal(
     await needsMedicalEvidence({
+      question: "Hey, how are you doing?",
+      recentConversation: "",
+      model,
       classify: async () => {
         throw new Error("must not classify greeting");
       },
-      model,
-      question: "Hey, how are you doing?",
-      recentConversation: "",
     }),
     false
   );
@@ -32,14 +32,14 @@ test("general intent bypasses retrieval even with an image or prior procedure", 
   ]) {
     assert.equal(
       await needsMedicalEvidence({
+        question,
+        recentConversation: "Discussed CPR",
+        model,
+        hasImage: true,
         classify: async (prompt) => {
           assert.ok(prompt.includes(question));
           return "GENERAL";
         },
-        hasImage: true,
-        model,
-        question,
-        recentConversation: "Discussed CPR",
       }),
       false
     );
@@ -49,10 +49,10 @@ test("procedure and follow-up intent retains evidence routing", async () => {
   for (const question of ["How do I bandage a hand?", "Where do I place it?"]) {
     assert.equal(
       await needsMedicalEvidence({
-        classify: async () => "EVIDENCE",
-        model,
         question,
         recentConversation: "Discussed bandaging",
+        model,
+        classify: async () => "EVIDENCE",
       }),
       true
     );
@@ -67,10 +67,10 @@ test("invalid or failed classifier cannot enable ungrounded medical answers", as
   ]) {
     assert.equal(
       await needsMedicalEvidence({
-        classify,
-        model,
         question: "What do I do next?",
         recentConversation: "",
+        model,
+        classify,
       }),
       null
     );
@@ -84,12 +84,12 @@ test("ambiguous bandaging asks for context without retrieval or a model call", a
   ]) {
     assert.equal(
       await planMedixTurn({
+        question,
+        recentConversation: "",
+        model,
         classify: async () => {
           throw new Error("must not call model");
         },
-        model,
-        question,
-        recentConversation: "",
       }),
       "clarify"
     );
@@ -104,10 +104,10 @@ test("existing context and urgent or specific questions do not get the generic b
   ]) {
     assert.equal(
       await planMedixTurn({
-        classify: async () => "EVIDENCE",
-        model,
         question,
         recentConversation,
+        model,
+        classify: async () => "EVIDENCE",
       }),
       "evidence"
     );
@@ -121,10 +121,10 @@ test("unrelated requests are routed to a short Medix-only redirect", async () =>
   ]) {
     assert.equal(
       await planMedixTurn({
-        classify: async () => "OUT_OF_SCOPE",
-        model,
         question,
         recentConversation: "",
+        model,
+        classify: async () => "OUT_OF_SCOPE",
       }),
       "out_of_scope"
     );

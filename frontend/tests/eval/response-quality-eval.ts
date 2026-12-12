@@ -30,63 +30,63 @@ async function main() {
   )
     .filter((c: any) => c.start >= 90 && c.start + c.duration <= 181.55)
     .map((c: any, i: number) => ({
-      clip_end_seconds: c.start + c.duration - 90,
-      clip_start_seconds: c.start - 90,
       cue_id: `T${String(i + 1).padStart(3, "0")}`,
-      end_seconds: c.start + c.duration,
       start_seconds: c.start,
+      end_seconds: c.start + c.duration,
+      clip_start_seconds: c.start - 90,
+      clip_end_seconds: c.start + c.duration - 90,
       text: c.text,
     }));
   const source = {
-    answerable: true,
-    citations: cues,
-    evidenceBundleId: "quality-eval",
-    evidenceContext: cues,
-    renderMediaWorkspace: true,
-    retrievalQuery: "How do I check whether an arm bandage is too tight?",
-    safetyDisposition: "supported",
-    sourceRetrievalQuery: "How do I check whether an arm bandage is too tight?",
     status: "answered",
+    answerable: true,
+    safetyDisposition: "supported",
+    evidenceBundleId: "quality-eval",
     videoId: "NxO5LvgqZe0",
+    retrievalQuery: "How do I check whether an arm bandage is too tight?",
+    sourceRetrievalQuery: "How do I check whether an arm bandage is too tight?",
+    evidenceContext: cues,
+    citations: cues,
+    renderMediaWorkspace: true,
   };
   const prior =
     "user: I just put a bandage on someone's arm. How can I tell if it's too tight?\nassistant: Press their nail or skin beyond the bandage for five seconds, release, and watch for colour returning within two seconds. Loosen the bandage if the colour is slow to return. Watch for cold, blue or numb fingers.";
   const availableCases = [
     {
       id: "initial-bandage",
-      initialAnswer: true,
       question:
         "I just put a bandage on someone's arm. How can I tell if it's too tight?",
+      initialAnswer: true,
       recentConversation: "",
       source,
     },
     {
       id: "next-action",
-      initialAnswer: false,
       question: "What if the colour doesn't come back quickly?",
+      initialAnswer: false,
       recentConversation: prior,
       source,
     },
     {
       id: "why",
-      initialAnswer: false,
       question: "Why should I leave their fingers uncovered?",
+      initialAnswer: false,
       recentConversation: prior,
       source,
     },
     {
       id: "thermal-burn",
-      initialAnswer: true,
       question: "I spilled hot tea on my hand. What should I do first?",
+      initialAnswer: true,
       recentConversation: "",
       source: {
         ...source,
-        citations: [],
-        evidenceContext: [],
-        renderMediaWorkspace: false,
-        retrievalQuery: "Thermal burn first aid",
-        sourceRetrievalQuery: "Thermal burn first aid",
         videoId: undefined,
+        sourceRetrievalQuery: "Thermal burn first aid",
+        retrievalQuery: "Thermal burn first aid",
+        evidenceContext: [],
+        citations: [],
+        renderMediaWorkspace: false,
       },
     },
   ];
@@ -103,12 +103,12 @@ async function main() {
     const r = await original(opts);
     outputs.push({
       case: cases[results.length]?.id,
-      content: r.content.filter((p: any) => p.type === "text"),
       phase: JSON.stringify(opts.prompt).includes("You select evidence")
         ? "select"
         : JSON.stringify(opts.prompt).includes("You verify")
           ? "verify"
           : "generate",
+      content: r.content.filter((p: any) => p.type === "text"),
     });
     return r;
   };
@@ -119,31 +119,31 @@ async function main() {
     const trace = new PerformanceTrace();
     const r = await runWithPerformance(trace, () =>
       generateVerifiedFollowUp({
-        activeEvidence: c.source as any,
-        initialAnswer: c.initialAnswer,
         model,
         question: c.question,
+        activeEvidence: c.source as any,
         recentConversation: c.recentConversation,
+        initialAnswer: c.initialAnswer,
       })
     );
     results.push({
-      answer: r.answer,
-      cues: r.citedCues,
       id: c.id,
       question: c.question,
+      answer: r.answer,
+      sufficiency: r.evidenceSufficiency,
+      verified: r.verified,
       seconds: (performance.now() - start) / 1000,
       sources: r.medicalSources,
-      sufficiency: r.evidenceSufficiency,
+      cues: r.citedCues,
       timing: trace.snapshot(),
-      verified: r.verified,
     });
     writeFileSync(
       resultPath,
       JSON.stringify(
         {
-          results,
           scope:
             "Fixed cached evidence + identical fixed prior history; four targeted cases, one sample per case. No retrieval, UI or independent clinical evaluation.",
+          results,
         },
         null,
         2
@@ -154,8 +154,8 @@ async function main() {
       JSON.stringify({
         arm,
         case: c.id,
-        seconds: results.at(-1).seconds,
         state: "done",
+        seconds: results.at(-1).seconds,
         sufficiency: r.evidenceSufficiency,
       })
     );

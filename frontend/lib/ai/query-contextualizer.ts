@@ -50,10 +50,10 @@ function readProcedureOutput(message: ChatMessage): ProcedureToolOutput | null {
         ...output,
         citations: output.citations ?? [],
         evidenceContext: output.evidenceContext ?? output.citations ?? [],
-        followUpQuestion: output.followUpQuestion ?? null,
-        retrievalDecision: output.retrievalDecision ?? "retrieve_new_source",
         retrievalQuery,
         sourceRetrievalQuery: output.sourceRetrievalQuery ?? retrievalQuery,
+        retrievalDecision: output.retrievalDecision ?? "retrieve_new_source",
+        followUpQuestion: output.followUpQuestion ?? null,
       } as ProcedureToolOutput;
     }
   }
@@ -118,8 +118,8 @@ export function buildConversationContext(
   }
 
   return {
-    activeEvidence,
     activeProcedure,
+    activeEvidence,
     previousUserQuestion,
     recentTranscript: transcript.join("\n").slice(-MAX_HISTORY_CHARACTERS),
   };
@@ -221,10 +221,10 @@ export async function contextualizeMedicalQuery({
 
   if (retrievalDecision === "continue_current_evidence") {
     return {
-      context,
       query: fallbackQuery(question, context),
-      retrievalDecision,
       wasContextualized: true,
+      context,
+      retrievalDecision,
     };
   }
 
@@ -234,21 +234,16 @@ export async function contextualizeMedicalQuery({
     !context.recentTranscript
   ) {
     return {
-      context,
       query: question,
-      retrievalDecision,
       wasContextualized: false,
+      context,
+      retrievalDecision,
     };
   }
 
   try {
     const { text } = await timedText("routing.context_rewrite")({
-      maxOutputTokens: 80,
       model: rewriteModel ?? getTitleModel(),
-      prompt: `Conversation:
-${context.recentTranscript}
-
-Latest question: ${question}`,
       providerOptions: {},
       system: `Summarize the medical-procedure conversation as one standalone retrieval query.
 Preserve the active procedure, body part, current stage, and latest information need.
@@ -256,16 +251,21 @@ Preserve interrogative intent: WHY asks for a reason or purpose, HOW asks for a 
 Use only facts and procedure names present in the conversation.
 Do not answer the question, add medical advice, or invent details.
 Return only the retrieval query.`,
+      prompt: `Conversation:
+${context.recentTranscript}
+
+Latest question: ${question}`,
       temperature: 0,
+      maxOutputTokens: 80,
     });
     const rewritten = cleanRewrittenQuery(text);
 
     if (rewritten.length >= 3) {
       return {
-        context,
         query: rewritten,
-        retrievalDecision,
         wasContextualized: true,
+        context,
+        retrievalDecision,
       };
     }
   } catch (error) {
@@ -273,9 +273,9 @@ Return only the retrieval query.`,
   }
 
   return {
-    context,
     query: fallbackQuery(question, context),
-    retrievalDecision,
     wasContextualized: true,
+    context,
+    retrievalDecision,
   };
 }

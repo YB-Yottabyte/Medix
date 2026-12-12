@@ -50,8 +50,8 @@ export function solFetch(
 export async function isSolAvailable(): Promise<boolean> {
   try {
     const response = await fetch(`${solOllamaBaseUrl()}/models`, {
-      cache: "no-store",
       signal: AbortSignal.timeout(HEALTH_TIMEOUT_MS),
+      cache: "no-store",
     });
     if (!response.ok) {
       return false;

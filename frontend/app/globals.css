@@ -152,11 +152,11 @@
     @apply border-border ring-0;
   }
   body {
+    @apply bg-background text-foreground;
     font-feature-settings: "ss01", "ss02", "cv01";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
-    @apply bg-background text-foreground;
   }
 }
 
@@ -172,8 +172,8 @@
 
 @layer base {
   body {
-    position: relative;
     overflow-x: hidden;
+    position: relative;
   }
 
   html {
@@ -186,8 +186,8 @@
   h4,
   h5,
   h6 {
-    line-height: 1.2;
     letter-spacing: -0.025em;
+    line-height: 1.2;
   }
 
   p {
@@ -358,6 +358,7 @@ textarea:focus-visible {
 }
 
 @utility shimmer {
+  animation: shimmer 2s linear infinite;
   background: linear-gradient(
     90deg,
     transparent,
@@ -365,7 +366,6 @@ textarea:focus-visible {
     transparent
   );
   background-size: 200% 100%;
-  animation: shimmer 2s linear infinite;
 }
 
 @utility dot-pulse {
@@ -389,10 +389,10 @@ textarea:focus-visible {
 }
 
 .cm-editor {
+  @apply bg-transparent! outline-hidden! text-[13px]! leading-[1.6]!;
   font-family:
     "SF Mono", "Cascadia Code", "Fira Code", "JetBrains Mono", ui-monospace,
     monospace !important;
-  @apply bg-transparent! outline-hidden! text-[13px]! leading-[1.6]!;
 }
 
 .cm-gutters {
@@ -450,21 +450,21 @@ textarea:focus-visible {
 }
 
 .cm-matchingBracket {
-  outline: 1px solid oklch(0.55 0.12 250 / 0.3);
   background: oklch(0.55 0.12 250 / 0.12) !important;
+  outline: 1px solid oklch(0.55 0.12 250 / 0.3);
   border-radius: 2px;
 }
 
 .suggestion-highlight {
-  -webkit-user-select: none;
-  user-select: none;
   @apply cursor-pointer rounded-sm bg-blue-200 transition-colors hover:bg-blue-300 dark:bg-blue-500/40 dark:text-blue-50 dark:hover:bg-blue-400/50;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 @layer base {
   * {
-    scrollbar-color: oklch(0 0 0 / 0.12) transparent;
     scrollbar-width: thin;
+    scrollbar-color: oklch(0 0 0 / 0.12) transparent;
   }
 
   .dark * {
@@ -547,8 +547,8 @@ body:has(#quest3-research) {
       [data-feature-card="research"]:is(:hover, :focus-within)
     )
     .medix-card-action {
-    visibility: hidden;
     opacity: 0;
+    visibility: hidden;
   }
   .medix-card-action {
     transition:
@@ -570,28 +570,28 @@ body:has(#quest3-research) {
 }
 /* The hover sweep stays within the Medix blue palette. */
 .medix-blue-sweep {
-  overflow: hidden;
-  color: var(--primary);
-  background: var(--card);
-  border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent);
   isolation: isolate;
+  overflow: hidden;
+  background: var(--card);
+  color: var(--primary);
+  border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent);
   transition:
     color 500ms ease,
     border-color 500ms ease;
 }
 .medix-blue-sweep::before {
+  content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  content: "";
   background: var(--primary);
   clip-path: polygon(0 100%, 0 100%, 0 100%);
   transition: clip-path 650ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .medix-blue-sweep:is(:hover, :focus-visible) {
   color: var(--primary-foreground);
-  background: var(--card);
   border-color: var(--primary);
+  background: var(--card);
 }
 .medix-blue-sweep:is(:hover, :focus-visible)::before {
   clip-path: polygon(0 100%, 0 -100%, 200% 100%);
@@ -625,9 +625,9 @@ body:has(#quest3-research) {
 
 .medix-response :where(ul, ol):not(.medix-source-list) {
   display: block;
+  list-style-position: outside;
   padding-inline-start: 1.75rem;
   margin-inline-start: 0;
-  list-style-position: outside;
 }
 
 .medix-response ul:not(.medix-source-list) {
@@ -639,8 +639,8 @@ body:has(#quest3-research) {
 
 .medix-response li {
   display: list-item;
-  padding-block: 0;
   padding-inline-start: 0.4rem;
+  padding-block: 0;
   margin-block: 0.35em;
   line-height: inherit;
 }
@@ -660,21 +660,21 @@ body:has(#quest3-research) {
 
 /* A narrow no-wrap group prevents orphaned citations, not normal sentence wrapping. */
 .medix-citation-anchor {
-  overflow-wrap: normal;
   white-space: nowrap;
+  overflow-wrap: normal;
 }
 
 .medix-reference-citation {
   display: inline;
-  padding: 0.08em 0.25em;
   margin-inline-start: 0;
+  border-radius: 0.25rem;
+  padding: 0.08em 0.25em;
+  background: var(--muted);
+  color: var(--muted-foreground);
   font-size: 0.75em;
   font-weight: 500;
-  color: var(--muted-foreground);
   white-space: nowrap;
   text-decoration: none;
-  background: var(--muted);
-  border-radius: 0.25rem;
 }
 
 .medix-reference-citation:hover {
@@ -688,13 +688,13 @@ body:has(#quest3-research) {
 
 .medix-response-sources {
   margin-block-start: 1rem;
-  font-size: 0.8em;
   color: var(--muted-foreground);
+  font-size: 0.8em;
 }
 
 .medix-response-sources > summary {
-  width: fit-content;
   cursor: pointer;
+  width: fit-content;
 }
 .medix-response .medix-source-list {
   padding-inline-start: 0;

@@ -14,11 +14,11 @@ export function ollamaOpenAIBaseUrl(
 }
 
 const ollama = createOpenAICompatible({
+  name: "ollama",
+  baseURL: ollamaOpenAIBaseUrl(),
   // Ollama's OpenAI-compatible endpoint requires a value but ignores it.
   apiKey: "ollama",
-  baseURL: ollamaOpenAIBaseUrl(),
   includeUsage: true,
-  name: "ollama",
 });
 
 /**
@@ -27,21 +27,21 @@ const ollama = createOpenAICompatible({
  * "ollama" so providerOptions (e.g. reasoningEffort) pass through unchanged.
  */
 const sol = createOpenAICompatible({
-  apiKey: "ollama",
-  baseURL: solOllamaBaseUrl(),
-  fetch: solFetch,
   name: "ollama",
+  baseURL: solOllamaBaseUrl(),
+  apiKey: "ollama",
+  fetch: solFetch,
 });
 
 const voyager = createOpenAICompatible({
-  apiKey: process.env.ASU_RC_API_KEY,
-  baseURL: "https://openai.rc.asu.edu/v1",
-  fetch: solFetch,
   name: "voyager",
   transformRequestBody: (body) => ({
     ...body,
     chat_template_kwargs: { enable_thinking: false },
   }),
+  baseURL: "https://openai.rc.asu.edu/v1",
+  apiKey: process.env.ASU_RC_API_KEY,
+  fetch: solFetch,
 });
 
 export function languageModelProvider(modelId: string) {

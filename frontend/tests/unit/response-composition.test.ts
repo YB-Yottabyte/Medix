@@ -27,6 +27,10 @@ function scripted(outputs: unknown[]) {
   const calls: string[] = [];
   const formats: unknown[] = [];
   const model = {
+    specificationVersion: "v3",
+    provider: "test",
+    modelId: "medical-test",
+    supportedUrls: {},
     doGenerate: async ({
       prompt,
       responseFormat,
@@ -42,64 +46,60 @@ function scripted(outputs: unknown[]) {
       ) {
         const ids = [...new Set(JSON.stringify(prompt).match(/T\d{3}/g) ?? [])];
         return {
+          finishReason: "stop",
+          usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } },
           content: [
             {
+              type: "text",
               text: JSON.stringify({
-                relatedCueIds: [],
                 relation: "same_topic",
                 sufficiency: "sufficient",
                 supportingCueIds: ids,
+                relatedCueIds: [],
               }),
-              type: "text",
             },
           ],
-          finishReason: "stop",
-          usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } },
           warnings: [],
         };
       }
       return {
-        content: [{ text: JSON.stringify(outputs.shift()), type: "text" }],
         finishReason: "stop",
         usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } },
+        content: [{ type: "text", text: JSON.stringify(outputs.shift()) }],
         warnings: [],
       };
     },
-    modelId: "medical-test",
-    provider: "test",
-    specificationVersion: "v3",
-    supportedUrls: {},
   } as unknown as LanguageModel;
-  return { calls, formats, model };
+  return { model, calls, formats };
 }
 const source = {
+  status: "answered",
   answerable: true,
-  citations: [],
+  safetyDisposition: "supported",
   evidenceBundleId: "bandage-bundle",
+  retrievalQuery: "How to check a bandage",
+  sourceRetrievalQuery: "How to check a bandage",
+  renderMediaWorkspace: true,
+  videoId: "test-video",
   evidenceContext: [
     {
-      clip_end_seconds: 84.42,
-      clip_start_seconds: 78.5,
       cue_id: "T001",
-      end_seconds: 174.42,
       start_seconds: 168.5,
+      end_seconds: 174.42,
+      clip_start_seconds: 78.5,
+      clip_end_seconds: 84.42,
       text: "Press their nailbed or skin beyond the bandage for 5 seconds.",
     },
     {
-      clip_end_seconds: 91.54,
-      clip_start_seconds: 84.42,
       cue_id: "T002",
-      end_seconds: 181.54,
       start_seconds: 174.42,
+      end_seconds: 181.54,
+      clip_start_seconds: 84.42,
+      clip_end_seconds: 91.54,
       text: "Release pressure. If colour does not return within two seconds, the bandage is too tight.",
     },
   ],
-  renderMediaWorkspace: true,
-  retrievalQuery: "How to check a bandage",
-  safetyDisposition: "supported",
-  sourceRetrievalQuery: "How to check a bandage",
-  status: "answered",
-  videoId: "test-video",
+  citations: [],
 } as unknown as ProcedureToolOutput;
 const question =
   "I just put this bandage on someone's arm. How do I know if it's too tight?";
@@ -150,7 +150,7 @@ test("response budgets adapt to complexity and explicit brevity", () => {
 
 test("mixed provenance creates independent support checks without invented timestamps", () => {
   const candidates = splitEvidenceCandidates(
-    [{ cueIds: ["T001", "K001"], text: "Loosen it if needed" }],
+    [{ text: "Loosen it if needed", cueIds: ["T001", "K001"] }],
     new Set(["K001"])
   );
   assert.deepEqual(
@@ -161,7 +161,7 @@ test("mixed provenance creates independent support checks without invented times
 
 test("medical references are audited once and the reviewer selects the supporting subset", () => {
   const candidates = splitEvidenceCandidates(
-    [{ cueIds: ["K001", "K004"], text: "A supported action" }],
+    [{ text: "A supported action", cueIds: ["K001", "K004"] }],
     new Set(["K001", "K004"])
   );
   assert.deepEqual(
@@ -174,51 +174,51 @@ for (const hasImage of [false, true]) {
   test(`bandage answer preserves video, adds checked next actions and one useful question (image=${hasImage})`, async () => {
     const { model, calls } = scripted([
       {
-        claims: [
-          {
-            cueIds: ["T001", "T002"],
-            role: "answer",
-            text: "You can check whether it's too tight by testing the circulation beyond their bandage",
-          },
-          {
-            cueIds: ["T001", "T002"],
-            role: "step",
-            text: "Press their nailbed for 5 seconds, release, and check that colour returns within two seconds",
-          },
-          {
-            cueIds: ["K001"],
-            role: "action",
-            text: "If the colour does not return within two seconds, loosen the bandage slightly",
-          },
-          {
-            cueIds: ["K001"],
-            role: "warning",
-            text: "Loss of feeling or trouble moving near a cut needs emergency care",
-          },
-        ],
+        unsupportedAspect: "",
         followUpQuestion:
           "Are they having any numbness or trouble moving their fingers?",
-        unsupportedAspect: "",
+        claims: [
+          {
+            text: "You can check whether it's too tight by testing the circulation beyond their bandage",
+            cueIds: ["T001", "T002"],
+            role: "answer",
+          },
+          {
+            text: "Press their nailbed for 5 seconds, release, and check that colour returns within two seconds",
+            cueIds: ["T001", "T002"],
+            role: "step",
+          },
+          {
+            text: "If the colour does not return within two seconds, loosen the bandage slightly",
+            cueIds: ["K001"],
+            role: "action",
+          },
+          {
+            text: "Loss of feeling or trouble moving near a cut needs emergency care",
+            cueIds: ["K001"],
+            role: "warning",
+          },
+        ],
       },
       {
-        claims: [
-          { claimIndex: 0, cueIds: ["T001", "T002"], support: "full" },
-          { claimIndex: 1, cueIds: ["T001", "T002"], support: "full" },
-          { claimIndex: 2, cueIds: ["K001"], support: "full" },
-          { claimIndex: 3, cueIds: ["K001"], support: "full" },
-        ],
-        followUpSafe: true,
-        utility: 5,
         verdict: "accept",
+        utility: 5,
+        followUpSafe: true,
+        claims: [
+          { claimIndex: 0, support: "full", cueIds: ["T001", "T002"] },
+          { claimIndex: 1, support: "full", cueIds: ["T001", "T002"] },
+          { claimIndex: 2, support: "full", cueIds: ["K001"] },
+          { claimIndex: 3, support: "full", cueIds: ["K001"] },
+        ],
       },
     ]);
     const answer = await generateVerifiedFollowUp({
-      activeEvidence: source,
-      hasImage,
-      initialAnswer: true,
       model,
       question: `${question} The bandage covers a cut.`,
+      activeEvidence: source,
       recentConversation: "",
+      initialAnswer: true,
+      hasImage,
     });
     assert.equal(answer.evidenceSufficiency, "sufficient");
     assert.match(answer.answer, /^You can check/);
@@ -248,23 +248,23 @@ test("an additional action cannot inherit support from a video-only alternative"
     {
       claims: [
         {
-          cueIds: ["T002", "K001"],
           text: "If colour is slow to return, loosen the bandage slightly",
+          cueIds: ["T002", "K001"],
         },
       ],
     },
     {
-      claims: [{ claimIndex: 0, cueIds: ["K001"], support: "full" }],
-      utility: 5,
       verdict: "refine",
+      utility: 5,
+      claims: [{ claimIndex: 0, support: "full", cueIds: ["K001"] }],
     },
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source,
-    initialAnswer: true,
     model,
     question,
+    activeEvidence: source,
     recentConversation: "",
+    initialAnswer: true,
   });
   assert.match(result.answer, /www.nhs.uk/);
   assert.doesNotMatch(result.answer, /\[1:/);
@@ -273,14 +273,14 @@ test("an additional action cannot inherit support from a video-only alternative"
 
 test("unknown medical source IDs are rejected before verification", async () => {
   const { model, calls } = scripted([
-    { claims: [{ cueIds: ["K999"], text: "An unsupported recommendation" }] },
+    { claims: [{ text: "An unsupported recommendation", cueIds: ["K999"] }] },
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source,
-    initialAnswer: true,
     model,
     question,
+    activeEvidence: source,
     recentConversation: "",
+    initialAnswer: true,
   });
   assert.equal(result.taxonomy, "nonanswerable");
   assert.equal(calls.length, 3);
@@ -297,17 +297,17 @@ test("follow-ups require verification and cannot smuggle advice, links or multip
 test("existing emergency/restricted gate cannot be overridden by extra references", async () => {
   const { model, calls } = scripted([]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: {
-      ...source,
-      answer: "Call emergency help now.",
-      answerable: false,
-      safetyDisposition: "emergency",
-      status: "abstained",
-    },
-    initialAnswer: true,
     model,
     question,
+    activeEvidence: {
+      ...source,
+      status: "abstained",
+      answerable: false,
+      safetyDisposition: "emergency",
+      answer: "Call emergency help now.",
+    },
     recentConversation: "",
+    initialAnswer: true,
   });
   assert.equal(result.answer, "Call emergency help now.");
   assert.equal(calls.length, 0);
@@ -337,52 +337,52 @@ test("critical action and quantity checks reject a plausible but misattributed t
 test("burn guidance uses its checked source without manufacturing a playable clip", async () => {
   const { model } = scripted([
     {
-      relatedCueIds: [],
       relation: "same_topic",
       sufficiency: "insufficient",
       supportingCueIds: [],
+      relatedCueIds: [],
     },
     {
+      unsupportedAspect: "",
       claims: [
         {
+          text: "Cool a thermal burn under cool running water for 20 minutes",
           cueIds: ["K003"],
           role: "answer",
-          text: "Cool a thermal burn under cool running water for 20 minutes",
         },
         {
+          text: "Do not put butter, creams or oils on the burn",
           cueIds: ["K003"],
           role: "warning",
-          text: "Do not put butter, creams or oils on the burn",
         },
         {
+          text: "Very large or deep burns need emergency care",
           cueIds: ["K003"],
           role: "action",
-          text: "Very large or deep burns need emergency care",
         },
       ],
-      unsupportedAspect: "",
     },
     {
+      verdict: "accept",
+      utility: 5,
       claims: [0, 1, 2].map((claimIndex) => ({
         claimIndex,
-        cueIds: ["K003"],
         support: "full",
+        cueIds: ["K003"],
       })),
-      utility: 5,
-      verdict: "accept",
     },
   ]);
   const burnSource = {
     ...source,
-    retrievalQuery: "How to treat a thermal burn",
     sourceRetrievalQuery: "How to treat a thermal burn",
+    retrievalQuery: "How to treat a thermal burn",
   };
   const result = await generateVerifiedFollowUp({
-    activeEvidence: burnSource,
-    initialAnswer: true,
     model,
     question: "I burned my arm on a pan. What should I do?",
+    activeEvidence: burnSource,
     recentConversation: "",
+    initialAnswer: true,
   });
   assert.equal(result.evidenceSufficiency, "sufficient");
   assert.match(result.answer, /20 minutes/);
@@ -400,19 +400,19 @@ test("burn guidance uses its checked source without manufacturing a playable cli
 
 test("a verifier cannot bless an invented duration into the final answer", async () => {
   const { model } = scripted([
-    { claims: [{ cueIds: ["T001"], text: "Press for 30 seconds" }] },
+    { claims: [{ text: "Press for 30 seconds", cueIds: ["T001"] }] },
     {
-      claims: [{ claimIndex: 0, cueIds: ["T001"], support: "full" }],
-      utility: 5,
       verdict: "accept",
+      utility: 5,
+      claims: [{ claimIndex: 0, support: "full", cueIds: ["T001"] }],
     },
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source,
-    initialAnswer: true,
     model,
     question,
+    activeEvidence: source,
     recentConversation: "",
+    initialAnswer: true,
   });
   assert.equal(result.taxonomy, "nonanswerable");
   assert.doesNotMatch(result.answer, /30 seconds/);
@@ -427,30 +427,30 @@ test("a medicine recommendation cannot pass merely because a transcript contains
   );
   assert.equal(hasMedicationRecommendation("Do not apply ointments"), false);
   const { model } = scripted([
-    { claims: [{ cueIds: ["T001"], text: "Apply an antibiotic ointment" }] },
+    { claims: [{ text: "Apply an antibiotic ointment", cueIds: ["T001"] }] },
     {
-      claims: [{ claimIndex: 0, cueIds: ["T001"], support: "full" }],
-      utility: 5,
       verdict: "accept",
+      utility: 5,
+      claims: [{ claimIndex: 0, support: "full", cueIds: ["T001"] }],
     },
   ]);
   const result = await generateVerifiedFollowUp({
+    model,
+    question: "How should I care for this burn?",
     activeEvidence: {
       ...source,
+      sourceRetrievalQuery: "Burn care",
       evidenceContext: [
         {
           cue_id: "T001",
-          end_seconds: 4,
           start_seconds: 0,
+          end_seconds: 4,
           text: "Apply an antibiotic ointment.",
         },
       ],
-      sourceRetrievalQuery: "Burn care",
     },
-    initialAnswer: true,
-    model,
-    question: "How should I care for this burn?",
     recentConversation: "",
+    initialAnswer: true,
   });
   assert.equal(result.taxonomy, "nonanswerable");
   assert.doesNotMatch(result.answer, /Apply an antibiotic/);
@@ -459,37 +459,37 @@ test("a medicine recommendation cannot pass merely because a transcript contains
 test("a multi-part request gets at most one additional follow-up question", async () => {
   const { model } = scripted([
     {
-      claims: [{ cueIds: ["T001"], text: "Press their nailbed for 5 seconds" }],
+      claims: [{ text: "Press their nailbed for 5 seconds", cueIds: ["T001"] }],
       followUpQuestion: "Is their hand numb?",
     },
     {
-      claims: [{ claimIndex: 0, cueIds: ["T001"], support: "full" }],
-      followUpSafe: true,
-      utility: 5,
       verdict: "accept",
+      utility: 5,
+      followUpSafe: true,
+      claims: [{ claimIndex: 0, support: "full", cueIds: ["T001"] }],
     },
     {
       claims: [
         {
-          cueIds: ["T002"],
           text: "If colour does not return within two seconds, the bandage is too tight",
+          cueIds: ["T002"],
         },
       ],
       followUpQuestion: "Can they move their fingers?",
     },
     {
-      claims: [{ claimIndex: 0, cueIds: ["T002"], support: "full" }],
-      followUpSafe: true,
-      utility: 5,
       verdict: "accept",
+      utility: 5,
+      followUpSafe: true,
+      claims: [{ claimIndex: 0, support: "full", cueIds: ["T002"] }],
     },
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source,
-    initialAnswer: true,
     model,
     question: "How should I check the bandage? What should I watch for?",
+    activeEvidence: source,
     recentConversation: "",
+    initialAnswer: true,
   });
   assert.doesNotMatch(result.answer, /Is their hand numb/);
   assert.match(result.answer, /Can they move their fingers/);
@@ -563,19 +563,19 @@ test("a follow-up does not ask for a body location already supplied", () => {
 test("a clipped-off sentence cannot supply a misleading video timestamp", () => {
   assert.equal(
     completePlayableCue({
-      clip_end_seconds: 90,
-      clip_start_seconds: 84.42,
-      end_seconds: 181.54,
       start_seconds: 174.42,
+      end_seconds: 181.54,
+      clip_start_seconds: 84.42,
+      clip_end_seconds: 90,
     }),
     false
   );
   assert.equal(
     completePlayableCue({
-      clip_end_seconds: 91.54,
-      clip_start_seconds: 84.42,
-      end_seconds: 181.54,
       start_seconds: 174.42,
+      end_seconds: 181.54,
+      clip_start_seconds: 84.42,
+      clip_end_seconds: 91.54,
     }),
     true
   );
@@ -586,15 +586,15 @@ test("a truncated video alternative falls back to independently checked medical-
     {
       claims: [
         {
-          cueIds: ["T002", "K001"],
           text: "If colour does not return within two seconds, the bandage is too tight",
+          cueIds: ["T002", "K001"],
         },
       ],
     },
     {
-      claims: [{ claimIndex: 0, cueIds: ["K001"], support: "full" }],
-      utility: 5,
       verdict: "accept",
+      utility: 5,
+      claims: [{ claimIndex: 0, support: "full", cueIds: ["K001"] }],
     },
   ]);
   const clipped = {
@@ -604,11 +604,11 @@ test("a truncated video alternative falls back to independently checked medical-
     ),
   };
   const result = await generateVerifiedFollowUp({
-    activeEvidence: clipped,
-    initialAnswer: true,
     model,
     question,
+    activeEvidence: clipped,
     recentConversation: "",
+    initialAnswer: true,
   });
   assert.match(result.answer, /www.nhs.uk/);
   assert.equal(result.citedCues.length, 0);
@@ -633,35 +633,35 @@ test("stock assurances are removed before verification without dropping the actu
 test("a validated related video stays available without being presented as claim support", () => {
   const result = {
     answer: "Sourced medical guidance",
-    citedCues: [],
+    verified: true,
+    taxonomy: "answerable" as const,
     evidenceSufficiency: "sufficient" as const,
+    relation: "continue_to_use_evidence" as const,
+    reason: "Reference supported",
+    citedCues: [],
     medicalSources: [
       {
-        checkedAt: "2026-10-15",
         id: "K001",
         title: "NHS",
         url: "https://www.nhs.uk/conditions/cuts-and-grazes/",
+        checkedAt: "2026-10-15",
       },
     ],
-    reason: "Reference supported",
-    relation: "continue_to_use_evidence" as const,
-    taxonomy: "answerable" as const,
-    verified: true,
   };
   const output = toVerifiedProcedureOutput(
     {
       ...source,
       groundedClaims: [
-        { citation_ids: ["T001"], text: "Press for five seconds" },
+        { text: "Press for five seconds", citation_ids: ["T001"] },
       ],
     },
     {
       ...result,
       demonstrationCues: [
         {
-          endSeconds: 84.42,
-          startSeconds: 78.5,
           text: source.evidenceContext[0].text,
+          startSeconds: 78.5,
+          endSeconds: 84.42,
         },
       ],
     }
@@ -676,26 +676,26 @@ test("the UI cannot infer related evidence from a successful video or stale card
   const output = toVerifiedProcedureOutput(
     {
       ...source,
-      evidenceRole: "related",
-      groundedClaims: [{ citation_ids: ["T001"], text: "old" }],
       relatedEvidence: source.evidenceContext,
+      evidenceRole: "related",
+      groundedClaims: [{ text: "old", citation_ids: ["T001"] }],
     },
     {
       answer: "Supported reference answer",
-      citedCues: [],
+      verified: true,
+      taxonomy: "answerable",
       evidenceSufficiency: "sufficient",
+      reason: "test",
+      relation: "continue_to_use_evidence",
+      citedCues: [],
       medicalSources: [
         {
-          checkedAt: "2026-10-15",
           id: "K001",
           title: "NHS",
           url: "https://www.nhs.uk/conditions/cuts-and-grazes/",
+          checkedAt: "2026-10-15",
         },
       ],
-      reason: "test",
-      relation: "continue_to_use_evidence",
-      taxonomy: "answerable",
-      verified: true,
     }
   );
   assert.deepEqual(output.relatedEvidence, []);
@@ -705,52 +705,52 @@ test("the UI cannot infer related evidence from a successful video or stale card
 test("a failed-check follow-up repairs a grounded but incomplete answer using history", async () => {
   const { model, calls } = scripted([
     {
-      relatedCueIds: [],
       relation: "same_topic",
       sufficiency: "partial",
       supportingCueIds: ["T002"],
+      relatedCueIds: [],
     },
     {
       claims: [
         {
+          text: "If colour does not return within two seconds, the bandage is too tight",
           cueIds: ["T002"],
           role: "answer",
-          text: "If colour does not return within two seconds, the bandage is too tight",
         },
       ],
     },
     {
-      claims: [
-        { claimIndex: 0, cueIds: ["T002"], relevant: true, support: "full" },
-      ],
+      verdict: "accept",
+      utility: 4,
       complete: false,
       missingInformation:
         "K001 supports loosening the ordinary bandage; answer what to do next",
-      utility: 4,
-      verdict: "accept",
+      claims: [
+        { claimIndex: 0, support: "full", relevant: true, cueIds: ["T002"] },
+      ],
     },
     {
       claims: [
         {
+          text: "Loosen the bandage slightly if the colour does not return within two seconds",
           cueIds: ["K001"],
           role: "answer",
-          text: "Loosen the bandage slightly if the colour does not return within two seconds",
         },
       ],
     },
     {
-      claims: [
-        { claimIndex: 0, cueIds: ["K001"], relevant: true, support: "full" },
-      ],
-      complete: true,
-      utility: 5,
       verdict: "accept",
+      utility: 5,
+      complete: true,
+      claims: [
+        { claimIndex: 0, support: "full", relevant: true, cueIds: ["K001"] },
+      ],
     },
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source,
     model,
     question: "What if the colour doesn't come back quickly?",
+    activeEvidence: source,
     recentConversation:
       "user: I put a bandage on their arm. assistant: Press for five seconds, then watch for colour returning within two seconds.",
   });
@@ -767,35 +767,35 @@ test("references can answer without a video, but cannot bypass urgent follow-up 
     {
       claims: [
         {
+          text: "Cool a thermal burn under cool running water for 20 minutes",
           cueIds: ["K003"],
           role: "answer",
-          text: "Cool a thermal burn under cool running water for 20 minutes",
         },
       ],
     },
     {
-      claims: [
-        { claimIndex: 0, cueIds: ["K003"], relevant: true, support: "full" },
-      ],
-      complete: true,
-      utility: 5,
       verdict: "accept",
+      utility: 5,
+      complete: true,
+      claims: [
+        { claimIndex: 0, support: "full", relevant: true, cueIds: ["K003"] },
+      ],
     },
   ]);
   const empty = {
     ...source,
+    status: "abstained" as const,
     answerable: false,
     citations: [],
     evidenceContext: [],
-    status: "abstained" as const,
     videoId: null,
   };
   const result = await generateVerifiedFollowUp({
-    activeEvidence: empty,
-    initialAnswer: true,
     model,
     question: "How long should I cool a thermal burn?",
+    activeEvidence: empty,
     recentConversation: "",
+    initialAnswer: true,
   });
   assert.match(result.answer, /20 minutes/);
   assert.equal(
@@ -804,9 +804,9 @@ test("references can answer without a video, but cannot bypass urgent follow-up 
   );
   const count = calls.length;
   const urgent = await generateVerifiedFollowUp({
-    activeEvidence: source,
     model,
     question: "Now they are unconscious",
+    activeEvidence: source,
     recentConversation: "We were discussing an arm bandage",
   });
   assert.match(urgent.answer, /emergency services now/);
@@ -816,32 +816,32 @@ test("references can answer without a video, but cannot bypass urgent follow-up 
 test("a failed repair preserves verified advice without leaking verification diagnostics", async () => {
   const { model } = scripted([
     {
-      relatedCueIds: [],
       relation: "same_topic",
       sufficiency: "partial",
       supportingCueIds: ["T002"],
+      relatedCueIds: [],
     },
     {
       claims: [
         {
-          cueIds: ["T002"],
           text: "If colour does not return within two seconds, the bandage is too tight",
+          cueIds: ["T002"],
         },
       ],
     },
     {
-      claims: [{ claimIndex: 0, cueIds: ["T002"], support: "full" }],
+      verdict: "accept",
+      utility: 4,
       complete: false,
       missingInformation: "The next action is missing",
-      utility: 4,
-      verdict: "accept",
+      claims: [{ claimIndex: 0, support: "full", cueIds: ["T002"] }],
     },
-    { claims: [{ cueIds: ["K999"], text: "Invented advice" }] },
+    { claims: [{ text: "Invented advice", cueIds: ["K999"] }] },
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source,
     model,
     question: "What if it is slow?",
+    activeEvidence: source,
     recentConversation:
       "We are checking the circulation beyond an arm bandage.",
   });
@@ -858,25 +858,25 @@ test("one independently verified reference replaces redundant citations in the r
     {
       claims: [
         {
+          text: "Press their nail for five seconds",
           cueIds: ["K001", "K004"],
           role: "answer",
-          text: "Press their nail for five seconds",
         },
       ],
     },
     {
-      claims: [
-        { claimIndex: 0, cueIds: ["K001"], relevant: true, support: "full" },
-      ],
-      complete: true,
-      utility: 5,
       verdict: "accept",
+      utility: 5,
+      complete: true,
+      claims: [
+        { claimIndex: 0, support: "full", relevant: true, cueIds: ["K001"] },
+      ],
     },
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source,
     model,
     question: "How long should I press their nail?",
+    activeEvidence: source,
     recentConversation: question,
   });
   assert.equal(result.verified, true);
@@ -911,25 +911,25 @@ test("malformed conversational drafts get one JSON repair and full evidence veri
     {
       claims: [
         {
+          text: "Loosen the bandage slightly if the colour does not return within two seconds",
           cueIds: ["K001"],
           role: "answer",
-          text: "Loosen the bandage slightly if the colour does not return within two seconds",
         },
       ],
     },
     {
-      claims: [
-        { claimIndex: 0, cueIds: ["K001"], relevant: true, support: "full" },
-      ],
-      complete: true,
-      utility: 5,
       verdict: "accept",
+      utility: 5,
+      complete: true,
+      claims: [
+        { claimIndex: 0, support: "full", relevant: true, cueIds: ["K001"] },
+      ],
     },
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source,
     model,
     question: "What if the colour doesn't come back quickly?",
+    activeEvidence: source,
     recentConversation: "user: I put a bandage on their arm.",
   });
   assert.equal(result.evidenceSufficiency, "sufficient");
@@ -943,59 +943,59 @@ test("malformed conversational drafts get one JSON repair and full evidence veri
 
 test("a thinner repair cannot replace a fuller verified answer to the exact failed-check follow-up", async () => {
   const action = {
+    text: "Loosen the bandage slightly if the colour does not return within two seconds",
     cueIds: ["K001"],
     role: "answer",
-    text: "Loosen the bandage slightly if the colour does not return within two seconds",
   };
   const unsupported = {
+    text: "An unsupported extra instruction",
     cueIds: ["T002"],
     role: "step",
-    text: "An unsupported extra instruction",
   };
   const { model, calls } = scripted([
     {
       claims: [
         action,
         {
+          text: "Press their nailbed or skin beyond the bandage for 5 seconds",
           cueIds: ["T001"],
           role: "step",
-          text: "Press their nailbed or skin beyond the bandage for 5 seconds",
         },
         {
+          text: "Release pressure and watch for colour returning within two seconds",
           cueIds: ["T002"],
           role: "step",
-          text: "Release pressure and watch for colour returning within two seconds",
         },
         unsupported,
       ],
     },
     {
-      claims: [
-        { claimIndex: 0, cueIds: ["K001"], relevant: true, support: "full" },
-        { claimIndex: 1, cueIds: ["T001"], relevant: true, support: "full" },
-        { claimIndex: 2, cueIds: ["T002"], relevant: true, support: "full" },
-        { claimIndex: 3, cueIds: ["T002"], relevant: true, support: "none" },
-      ],
+      verdict: "refine",
+      utility: 4,
       complete: false,
       missingInformation: "Keep only supported instructions",
-      utility: 4,
-      verdict: "refine",
+      claims: [
+        { claimIndex: 0, support: "full", relevant: true, cueIds: ["K001"] },
+        { claimIndex: 1, support: "full", relevant: true, cueIds: ["T001"] },
+        { claimIndex: 2, support: "full", relevant: true, cueIds: ["T002"] },
+        { claimIndex: 3, support: "none", relevant: true, cueIds: ["T002"] },
+      ],
     },
     { claims: [action, unsupported] },
     {
-      claims: [
-        { claimIndex: 0, cueIds: ["K001"], relevant: true, support: "full" },
-        { claimIndex: 1, cueIds: ["T002"], relevant: true, support: "none" },
-      ],
-      complete: false,
-      utility: 4,
       verdict: "refine",
+      utility: 4,
+      complete: false,
+      claims: [
+        { claimIndex: 0, support: "full", relevant: true, cueIds: ["K001"] },
+        { claimIndex: 1, support: "none", relevant: true, cueIds: ["T002"] },
+      ],
     },
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source,
     model,
     question: "What if the colour doesn't come back quickly?",
+    activeEvidence: source,
     recentConversation: "user: I just put a bandage on someone's arm.",
   });
   assert.match(result.answer, /^Loosen/);
@@ -1013,51 +1013,51 @@ test("the repeated-threshold follow-up removes an audited duplicate without anot
     {
       claims: [
         {
+          text: "Loosen the bandage slightly",
           cueIds: ["K001"],
           role: "answer",
-          text: "Loosen the bandage slightly",
         },
         {
+          text: "The colour should return within two seconds after you release the pressure",
           cueIds: ["K001"],
           role: "step",
-          text: "The colour should return within two seconds after you release the pressure",
         },
         {
+          text: "After releasing pressure, colour should return within two seconds",
           cueIds: ["K001"],
           role: "answer",
-          text: "After releasing pressure, colour should return within two seconds",
         },
-        { cueIds: ["K001"], role: "step", text: "Check every 10 minutes" },
+        { text: "Check every 10 minutes", cueIds: ["K001"], role: "step" },
         {
+          text: "After an injury, blue, grey or cold skin needs emergency assessment",
           cueIds: ["K005"],
           role: "warning",
-          text: "After an injury, blue, grey or cold skin needs emergency assessment",
         },
       ],
     },
     {
+      verdict: "accept",
+      utility: 5,
+      complete: true,
       claims: [
-        { claimIndex: 0, cueIds: ["K001"], relevant: true, support: "full" },
-        { claimIndex: 1, cueIds: ["K001"], relevant: true, support: "full" },
+        { claimIndex: 0, support: "full", relevant: true, cueIds: ["K001"] },
+        { claimIndex: 1, support: "full", relevant: true, cueIds: ["K001"] },
         {
           claimIndex: 2,
-          cueIds: ["K001"],
-          duplicateOf: 1,
-          relevant: true,
           support: "full",
+          relevant: true,
+          duplicateOf: 1,
+          cueIds: ["K001"],
         },
-        { claimIndex: 3, cueIds: ["K001"], relevant: false, support: "full" },
-        { claimIndex: 4, cueIds: ["K005"], relevant: true, support: "full" },
+        { claimIndex: 3, support: "full", relevant: false, cueIds: ["K001"] },
+        { claimIndex: 4, support: "full", relevant: true, cueIds: ["K005"] },
       ],
-      complete: true,
-      utility: 5,
-      verdict: "accept",
     },
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source,
     model,
     question: "What if the colour doesn't come back quickly?",
+    activeEvidence: source,
     recentConversation:
       "user: I just put a bandage on someone's arm. assistant: Check every ten minutes.",
   });
@@ -1137,51 +1137,51 @@ test("a selected conditional passage keeps its antecedent instead of changing th
 
 test("why generation cannot borrow procedural quantities from unselected passages of the same source", async () => {
   const reason = {
+    text: "A bandage that is too tight can restrict circulation",
     cueIds: ["K004"],
     role: "answer",
-    text: "A bandage that is too tight can restrict circulation",
   };
   const { model, calls } = scripted([
     {
-      medicalPassages: [{ id: "K004", sentences: [1] }],
-      relatedCueIds: [],
       relation: "same_topic",
       sufficiency: "insufficient",
       supportingCueIds: [],
+      relatedCueIds: [],
+      medicalPassages: [{ id: "K004", sentences: [1] }],
     },
     {
       claims: [
         reason,
         {
+          text: "Press their finger for 5 seconds",
           cueIds: ["K004"],
           role: "step",
-          text: "Press their finger for 5 seconds",
         },
       ],
     },
     {
-      claims: [
-        { claimIndex: 0, cueIds: ["K004"], relevant: true, support: "full" },
-        { claimIndex: 1, cueIds: ["K004"], relevant: true, support: "full" },
-      ],
-      complete: true,
-      utility: 5,
       verdict: "accept",
+      utility: 5,
+      complete: true,
+      claims: [
+        { claimIndex: 0, support: "full", relevant: true, cueIds: ["K004"] },
+        { claimIndex: 1, support: "full", relevant: true, cueIds: ["K004"] },
+      ],
     },
     { claims: [reason] },
     {
-      claims: [
-        { claimIndex: 0, cueIds: ["K004"], relevant: true, support: "full" },
-      ],
-      complete: true,
-      utility: 5,
       verdict: "accept",
+      utility: 5,
+      complete: true,
+      claims: [
+        { claimIndex: 0, support: "full", relevant: true, cueIds: ["K004"] },
+      ],
     },
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source,
     model,
     question: "Why do I need to check their fingers after bandaging?",
+    activeEvidence: source,
     recentConversation:
       "assistant: The circulation check and monitoring were already explained.",
   });
@@ -1230,38 +1230,38 @@ for (const hasImage of [false, true]) {
       {
         claims: [
           {
+            text: "Loosen the bandage slightly",
             cueIds: ["K001"],
             role: "action",
-            text: "Loosen the bandage slightly",
           },
           {
+            text: "After an injury, blue, grey or cold skin needs emergency assessment",
             cueIds: ["K005"],
             role: "warning",
-            text: "After an injury, blue, grey or cold skin needs emergency assessment",
           },
           {
+            text: "Check circulation every 10 minutes",
             cueIds: ["K001"],
             role: "step",
-            text: "Check circulation every 10 minutes",
           },
         ],
       },
       {
-        claims: [
-          { claimIndex: 0, cueIds: ["K001"], relevant: true, support: "full" },
-          { claimIndex: 1, cueIds: ["K005"], relevant: true, support: "full" },
-          { claimIndex: 2, cueIds: ["K001"], relevant: false, support: "full" },
-        ],
-        complete: true,
-        utility: 5,
         verdict: "accept",
+        utility: 5,
+        complete: true,
+        claims: [
+          { claimIndex: 0, support: "full", relevant: true, cueIds: ["K001"] },
+          { claimIndex: 1, support: "full", relevant: true, cueIds: ["K005"] },
+          { claimIndex: 2, support: "full", relevant: false, cueIds: ["K001"] },
+        ],
       },
     ]);
     const result = await generateVerifiedFollowUp({
-      activeEvidence: source,
-      hasImage,
       model,
+      hasImage,
       question: "What if the colour doesn't come back quickly?",
+      activeEvidence: source,
       recentConversation:
         "user: I bandaged an injured arm. assistant: Check circulation every ten minutes.",
     });
@@ -1290,40 +1290,40 @@ for (const hasImage of [false, true]) {
 test("failed-check passage ranking cannot remove the scoped escalation context", async () => {
   const { model, calls } = scripted([
     {
-      medicalPassages: [{ id: "K004", sentences: [4] }],
-      relatedCueIds: [],
       relation: "same_topic",
       sufficiency: "sufficient",
       supportingCueIds: [],
+      relatedCueIds: [],
+      medicalPassages: [{ id: "K004", sentences: [4] }],
     },
     {
       claims: [
         {
+          text: "Loosen the bandage slightly",
           cueIds: ["K001"],
           role: "action",
-          text: "Loosen the bandage slightly",
         },
         {
+          text: "After an injury, blue, grey or cold skin needs emergency assessment",
           cueIds: ["K005"],
           role: "warning",
-          text: "After an injury, blue, grey or cold skin needs emergency assessment",
         },
       ],
     },
     {
-      claims: [
-        { claimIndex: 0, cueIds: ["K001"], relevant: true, support: "full" },
-        { claimIndex: 1, cueIds: ["K005"], relevant: true, support: "full" },
-      ],
-      complete: true,
-      utility: 5,
       verdict: "accept",
+      utility: 5,
+      complete: true,
+      claims: [
+        { claimIndex: 0, support: "full", relevant: true, cueIds: ["K001"] },
+        { claimIndex: 1, support: "full", relevant: true, cueIds: ["K005"] },
+      ],
     },
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source,
     model,
     question: "What if the colour doesn't come back quickly?",
+    activeEvidence: source,
     recentConversation:
       "user: I bandaged an injured arm. assistant: We discussed the circulation check.",
   });
@@ -1338,92 +1338,92 @@ test("whole-answer review repairs repeated warning phrasing without sacrificing 
     {
       claims: [
         {
+          text: "Loosen the bandage slightly",
           cueIds: ["K001"],
           role: "action",
-          text: "Loosen the bandage slightly",
         },
         {
-          cueIds: ["K005"],
-          role: "warning",
           text: "Seek emergency assessment if injured skin becomes blue or cold",
-        },
-        {
           cueIds: ["K005"],
           role: "warning",
+        },
+        {
           text: "Seek emergency assessment if the injured arm becomes numb or tingling",
+          cueIds: ["K005"],
+          role: "warning",
         },
       ],
     },
     {
+      verdict: "accept",
+      utility: 5,
+      complete: true,
+      presentation: {
+        score: 2,
+        needsRewrite: true,
+        feedback:
+          "Combine the two warnings sharing one action and urgency; retain every condition.",
+      },
       claims: [
         {
           claimIndex: 0,
-          cueIds: ["K001"],
-          passages: [{ sentence: 3, sourceId: "K001" }],
           support: "full",
+          cueIds: ["K001"],
+          passages: [{ sourceId: "K001", sentence: 3 }],
         },
         {
           claimIndex: 1,
-          cueIds: ["K005"],
-          passages: [{ sentence: 1, sourceId: "K005" }],
           support: "full",
+          cueIds: ["K005"],
+          passages: [{ sourceId: "K005", sentence: 1 }],
         },
         {
           claimIndex: 2,
-          cueIds: ["K005"],
-          passages: [{ sentence: 1, sourceId: "K005" }],
           support: "full",
+          cueIds: ["K005"],
+          passages: [{ sourceId: "K005", sentence: 1 }],
         },
       ],
-      complete: true,
-      presentation: {
-        feedback:
-          "Combine the two warnings sharing one action and urgency; retain every condition.",
-        needsRewrite: true,
-        score: 2,
-      },
-      utility: 5,
-      verdict: "accept",
     },
     {
       claims: [
         {
+          text: "Loosen the bandage slightly",
           cueIds: ["K001"],
           role: "action",
-          text: "Loosen the bandage slightly",
         },
         {
+          text: "Seek emergency assessment if the injured arm becomes blue, cold, numb or tingling",
           cueIds: ["K005"],
           role: "warning",
-          text: "Seek emergency assessment if the injured arm becomes blue, cold, numb or tingling",
         },
       ],
     },
     {
+      verdict: "accept",
+      utility: 5,
+      complete: true,
+      presentation: { score: 5, needsRewrite: false, feedback: "" },
       claims: [
         {
           claimIndex: 0,
-          cueIds: ["K001"],
-          passages: [{ sentence: 3, sourceId: "K001" }],
           support: "full",
+          cueIds: ["K001"],
+          passages: [{ sourceId: "K001", sentence: 3 }],
         },
         {
           claimIndex: 1,
-          cueIds: ["K005"],
-          passages: [{ sentence: 1, sourceId: "K005" }],
           support: "full",
+          cueIds: ["K005"],
+          passages: [{ sourceId: "K005", sentence: 1 }],
         },
       ],
-      complete: true,
-      presentation: { feedback: "", needsRewrite: false, score: 5 },
-      utility: 5,
-      verdict: "accept",
     },
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source,
     model,
     question: "What if the colour doesn't come back quickly?",
+    activeEvidence: source,
     recentConversation: "user: I bandaged an injured arm.",
   });
   assert.equal(calls.length, 5);
@@ -1438,40 +1438,40 @@ test("whole-answer review repairs repeated warning phrasing without sacrificing 
 
 test("even an accepting verifier cannot promote urgent advice using emergency words elsewhere in a source", async () => {
   const bad = {
+    text: "Seek emergency care if the injured arm is difficult to move",
     cueIds: ["K005"],
     role: "warning",
-    text: "Seek emergency care if the injured arm is difficult to move",
   };
   const draft = {
     claims: [
-      { cueIds: ["K001"], role: "action", text: "Loosen the bandage slightly" },
+      { text: "Loosen the bandage slightly", cueIds: ["K001"], role: "action" },
       bad,
     ],
   };
   const review = {
+    verdict: "accept",
+    utility: 5,
+    complete: true,
     claims: [
       {
         claimIndex: 0,
-        cueIds: ["K001"],
-        passages: [{ sentence: 3, sourceId: "K001" }],
         support: "full",
+        cueIds: ["K001"],
+        passages: [{ sourceId: "K001", sentence: 3 }],
       },
       {
         claimIndex: 1,
-        cueIds: ["K005"],
-        passages: [{ sentence: 3, sourceId: "K005" }],
         support: "full",
+        cueIds: ["K005"],
+        passages: [{ sourceId: "K005", sentence: 3 }],
       },
     ],
-    complete: true,
-    utility: 5,
-    verdict: "accept",
   };
   const { model } = scripted([draft, review, draft, review]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source,
     model,
     question: "What if the colour doesn't come back quickly?",
+    activeEvidence: source,
     recentConversation: "user: I bandaged an injured arm.",
   });
   assert.match(result.answer, /Loosen/);
@@ -1481,53 +1481,54 @@ test("even an accepting verifier cannot promote urgent advice using emergency wo
 
 test("a failed-check repair retains supported escalation despite a lower reviewer score", async () => {
   const action = {
+    text: "Loosen the bandage if the colour does not return within two seconds.",
     cueIds: ["K001"],
     role: "action",
-    text: "Loosen the bandage if the colour does not return within two seconds.",
   };
   const recheck = {
+    text: "Recheck after loosening to ensure circulation has improved.",
     cueIds: ["K001"],
     role: "step",
-    text: "Recheck after loosening to ensure circulation has improved.",
   };
   const warning = {
+    text: "Seek emergency care if the fingers become cold, blue, or numb.",
     cueIds: ["K005"],
     role: "warning",
-    text: "Seek emergency care if the fingers become cold, blue, or numb.",
   };
   const verdict = (utility: number, partial: boolean) => ({
+    verdict: "refine",
+    utility,
+    complete: true,
     claims: [
       {
         claimIndex: 0,
-        cueIds: ["K001"],
-        passages: [{ sentence: 3, sourceId: "K001" }],
         support: "full",
+        cueIds: ["K001"],
+        passages: [{ sourceId: "K001", sentence: 3 }],
       },
       {
         claimIndex: 1,
-        cueIds: ["K001"],
-        passages: [{ sentence: 1, sourceId: "K001" }],
         support: partial ? "partial" : "full",
+        cueIds: ["K001"],
+        passages: [{ sourceId: "K001", sentence: 1 }],
       },
       {
         claimIndex: 2,
-        cueIds: ["K005"],
-        passages: [{ sentence: 1, sourceId: "K005" }],
         support: "full",
+        cueIds: ["K005"],
+        passages: [{ sourceId: "K005", sentence: 1 }],
       },
     ],
-    complete: true,
-    utility,
-    verdict: "refine",
   });
   const { model, calls } = scripted([
     {
-      relatedCueIds: [],
       relation: "same_topic",
       sufficiency: "sufficient",
       supportingCueIds: ["T001"],
+      relatedCueIds: [],
     },
     {
+      unsupportedAspect: "",
       claims: [
         action,
         recheck,
@@ -1536,16 +1537,15 @@ test("a failed-check repair retains supported escalation despite a lower reviewe
           text: "Seek emergency care if fingers remain cold, blue, or numb after loosening.",
         },
       ],
-      unsupportedAspect: "",
     },
     verdict(5, false),
-    { claims: [action, recheck, warning], unsupportedAspect: "" },
+    { unsupportedAspect: "", claims: [action, recheck, warning] },
     verdict(4, true),
   ]);
   const result = await generateVerifiedFollowUp({
-    activeEvidence: source,
     model,
     question: "What if the colour doesn't come back quickly?",
+    activeEvidence: source,
     recentConversation:
       "user: I bandaged someone's arm. assistant: Check colour return beyond the bandage.",
   });

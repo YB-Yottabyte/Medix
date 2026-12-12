@@ -22,16 +22,16 @@ export function LegacyRegisterForm() {
 
   useEffect(() => {
     if (state.status === "user_exists") {
-      toast({ description: "Account already exists!", type: "error" });
+      toast({ type: "error", description: "Account already exists!" });
     } else if (state.status === "failed") {
-      toast({ description: "Failed to create account!", type: "error" });
+      toast({ type: "error", description: "Failed to create account!" });
     } else if (state.status === "invalid_data") {
       toast({
-        description: "Failed validating your submission!",
         type: "error",
+        description: "Failed validating your submission!",
       });
     } else if (state.status === "success") {
-      toast({ description: "Account created!", type: "success" });
+      toast({ type: "success", description: "Account created!" });
       setIsSuccessful(true);
       updateSession();
       router.refresh();
@@ -41,10 +41,10 @@ export function LegacyRegisterForm() {
   return (
     <>
       <div className="text-center">
-        <h1 className="font-semibold text-[28px] text-slate-950 tracking-[-0.04em] sm:text-[30px]">
+        <h1 className="text-[28px] font-semibold tracking-[-0.04em] text-slate-950 sm:text-[30px]">
           Create your account
         </h1>
-        <p className="mt-2 text-[13px] text-slate-500 leading-5">
+        <p className="mt-2 text-[13px] leading-5 text-slate-500">
           Save chats and continue your Medix research anywhere.
         </p>
       </div>

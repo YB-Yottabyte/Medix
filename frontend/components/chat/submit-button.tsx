@@ -20,7 +20,7 @@ export function SubmitButton({
   return (
     <Button
       aria-disabled={pending || isSuccessful}
-      className="medix-blue-sweep relative mt-1 h-11 rounded-xl bg-primary font-medium text-[13px] text-primary-foreground shadow-none active:scale-[0.99]"
+      className="medix-blue-sweep relative mt-1 h-11 rounded-xl bg-primary text-[13px] font-medium text-primary-foreground shadow-none active:scale-[0.99]"
       disabled={pending || isSuccessful}
       type={pending ? "button" : "submit"}
     >

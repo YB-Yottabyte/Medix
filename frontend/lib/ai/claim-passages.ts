@@ -10,7 +10,7 @@ export function resolveClaimPassages(
   sources: ReadonlyMap<string, MedicalReference>
 ): string | null | undefined {
   if (selected === undefined) {
-    return;
+    return undefined;
   }
   if (
     !selected.length ||

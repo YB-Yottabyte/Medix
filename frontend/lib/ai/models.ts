@@ -7,10 +7,10 @@ export const QWEN_CHAT_MODEL =
 
 /** Titles and query contextualization use the same Voyager text deployment. */
 export const titleModel = {
-  description: "Voyager model for chat titles and query contextualization",
   id: VOYAGER_CHAT_MODEL,
   name: "Qwen 3.5 27B",
   provider: "voyager",
+  description: "Voyager model for chat titles and query contextualization",
 };
 
 export type ModelCapabilities = {
@@ -32,12 +32,12 @@ export type ChatModel = {
 
 export const chatModels: ChatModel[] = [
   {
-    deployment: "ASU Research Computing",
-    description:
-      "Voyager text generation; images use the separate evidence retrieval stage",
     id: VOYAGER_CHAT_MODEL,
     name: "Qwen 3.5 27B",
     provider: "voyager",
+    deployment: "ASU Research Computing",
+    description:
+      "Voyager text generation; images use the separate evidence retrieval stage",
   },
 ];
 
@@ -45,7 +45,7 @@ export function getCapabilities(): Record<string, ModelCapabilities> {
   return Object.fromEntries(
     chatModels.map((model) => [
       model.id,
-      { reasoning: true, tools: true, vision: false },
+      { tools: true, vision: false, reasoning: true },
     ])
   );
 }

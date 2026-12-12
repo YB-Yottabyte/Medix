@@ -4,7 +4,7 @@ export function imageBase64FromParts(
 ): string | undefined {
   const files = parts.filter((part) => part.type === "file");
   if (!files.length) {
-    return;
+    return undefined;
   }
   if (files.length !== 1) {
     throw new Error("Attach one JPEG or PNG image at a time.");
